@@ -1,0 +1,34 @@
+[package]
+name = "advent-of-code-2026"
+version = "0.1.0"
+authors = ["bram-inniger"]
+edition = "2024"
+description = "Repository to store solutions for Advent of Code"
+readme = "README.md"
+homepage = "https://inniger.be"
+repository = "https://github.com/bram-inniger/advent-of-code-2026-rust"
+license = " GPL-3.0-or-later"
+keywords = ["advent-of-code"]
+categories = ["algorithms", "data-structures", "mathematics"]
+
+[dependencies]
+chrono = "0.4.45"
+#hex = "0.4.3"
+#indexmap = "2.12.0"
+itertools = "0.15.0"
+#md-5 = "0.11.0-rc.3"
+#num-traits = "0.2.19"
+#radix-heap = "0.4.2"
+#rand = "0.10.0-rc.5"
+#rayon = "1.11.0"
+#regex = "1.13.2"
+rustc-hash = "2.1.3"
+#serde_json = "1.0.145"
+#z3 = "0.19.6"
+
+[dev-dependencies]
+criterion = { version = "0.8.1", features = ["html_reports"] }
+
+[[bench]]
+name = "day_01_bench"
+harness = false
