@@ -2,10 +2,11 @@ use std::error::Error;
 use std::fs::File;
 use std::io::Write;
 use std::ops::Not;
-use std::str::FromStr;
 use std::{env, process};
 
 use chrono::Datelike;
+use chrono::prelude::Utc;
+use indoc::indoc;
 
 /// Binary to scaffold code for a new Advent of Code day.
 ///
@@ -52,14 +53,10 @@ struct Config {
 impl Config {
     fn build(args: &[String]) -> Result<Config, &'static str> {
         let day = if args.len() >= 2 {
-            u8::from_str(&args[1])
+            args[1].parse().map_err(|_| "invalid day")?
         } else {
-            Ok(chrono::prelude::Utc::now().day() as u8)
+            Utc::now().day() as u8
         };
-        if day.is_err() {
-            return Err("invalid day");
-        }
-        let day = day.unwrap();
 
         let overwrite = env::var("OVERWRITE").is_ok();
 
@@ -96,7 +93,6 @@ fn write_file(config: &Config, path: &str, content: &str) -> Result<(), Box<dyn 
 
 fn append_file(path: &str, content: &str) -> Result<(), Box<dyn Error>> {
     File::options()
-        .write(true)
         .append(true)
         .open(path)?
         .write_all(content.as_ref())?;
@@ -104,42 +100,31 @@ fn append_file(path: &str, content: &str) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-const TEMPLATE: &str = "\
-pub fn solve_1(_: &[&str]) -> u32 {
-    42
-}
-
-#[cfg(test)]
-mod tests {
-    use itertools::Itertools;
-
-    use super::*;
-
-    #[test]
-    fn {}_part_01_sample() {
-        let sample = vec![
-            \"\",
-            \"\",
-            \"\",
-            \"\",
-            \"\",
-            \"\",
-            \"\",
-            \"\",
-            \"\",
-            \"\",
-        ];
-
-        assert_eq!(42, solve_1(&sample));
+const TEMPLATE: &str = indoc! {r#"
+    pub fn solve_1(input: &str) -> u32 {
+        42
     }
 
-    #[test]
-    fn {}_part_01_solution() {
-        let input = include_str!(\"../../inputs/{}.txt\")
-            .lines()
-            .collect_vec();
+    #[cfg(test)]
+    mod tests {
+        use indoc::indoc;
+        use pretty_assertions::assert_eq;
 
-        assert_eq!(0, solve_1(&input));
+        use super::*;
+
+        #[test]
+        fn {}_part_01_sample() {
+            let sample = indoc! {"
+            "};
+
+            assert_eq!(42, solve_1(sample));
+        }
+
+        #[test]
+        fn {}_part_01_solution() {
+            let input = include_str!("../../inputs/{}.txt").trim();
+
+            assert_eq!(0, solve_1(input));
+        }
     }
-}
-";
+"#};

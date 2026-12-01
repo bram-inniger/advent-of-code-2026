@@ -54,10 +54,10 @@ pub fn a_star<T: Graphable>(start: T, target: T, context: &T::Context) -> Option
 
             let potentially_better_g = g_score + cost;
 
-            if let Some(&existing_g) = g_scores.get(&neighbor) {
-                if potentially_better_g >= existing_g {
-                    continue;
-                }
+            if let Some(&existing_g) = g_scores.get(&neighbor)
+                && potentially_better_g >= existing_g
+            {
+                continue;
             }
 
             let h_score = neighbor.heuristic(&target, context);
