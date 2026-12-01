@@ -1,4 +1,3 @@
-use std::ops::Mul;
 use itertools::Itertools;
 use std::str::FromStr;
 
@@ -6,13 +5,13 @@ pub fn solve_1(container_ids: &[&str]) -> u32 {
     sort_by_count(container_ids)
         .rev()
         .take(3)
-        .fold(1, u32::mul)
+        .product()
 }
 
 pub fn solve_2(container_ids: &[&str]) -> u32 {
     sort_by_count(container_ids)
         .take(3)
-        .fold(1, u32::mul)
+        .product()
 }
 
 fn sort_by_count(container_ids: &[&str]) -> impl DoubleEndedIterator<Item = u32> {
@@ -21,7 +20,7 @@ fn sort_by_count(container_ids: &[&str]) -> impl DoubleEndedIterator<Item = u32>
         .map(|id| u32::from_str(id).expect("id is a u32"))
         .counts()
         .into_iter()
-        .sorted_by_key(|(_, count)| *count)
+        .sorted_by_key(|&(_, count)| count)
         .map(|(id, _)| id)
 }
 
