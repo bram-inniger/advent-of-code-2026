@@ -46,7 +46,7 @@ impl WayPoint {
             .into_iter()
             .enumerate()
             .map(|(a, b)| (b, a))
-            .collect::<HashMap<Self, usize>>()
+            .collect()
     }
 
     fn from(c: char) -> Self {
