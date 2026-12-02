@@ -42,8 +42,7 @@ enum WayPoint {
 
 impl WayPoint {
     fn ordering() -> HashMap<Self, usize> {
-        let waypoints = [Self::O, Self::Y, Self::G, Self::B, Self::V, Self::R];
-        waypoints
+        [Self::O, Self::Y, Self::G, Self::B, Self::V, Self::R]
             .into_iter()
             .enumerate()
             .map(|(a, b)| (b, a))
