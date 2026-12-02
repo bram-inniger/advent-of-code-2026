@@ -18,17 +18,15 @@ fn solve(program: &str, sorted: bool) -> usize {
             .into_iter()
             .sorted_by_key(|waypoint| ordering[waypoint])
             .rev()
-            .collect_vec()
+            .collect()
     } else {
         program
     };
 
-    let mut robot = Robot::default();
-    for waypoint in processed_program {
-        robot.move_next(waypoint, &ordering);
-    }
-
-    robot.distance
+    processed_program
+        .iter()
+        .fold(Robot::default(), |r, w| r.move_next(*w, &ordering))
+        .distance
 }
 
 #[derive(Debug, Copy, Clone, Ord, PartialOrd, Eq, PartialEq, Hash, Default)]
@@ -44,11 +42,11 @@ enum WayPoint {
 
 impl WayPoint {
     fn ordering() -> HashMap<Self, usize> {
-        let waypoints = [Self::R, Self::O, Self::Y, Self::G, Self::B, Self::V];
+        let waypoints = [Self::O, Self::Y, Self::G, Self::B, Self::V, Self::R];
         waypoints
             .into_iter()
             .enumerate()
-            .map(|(a, b)| (b, if a == 0 { waypoints.len() } else { a }))
+            .map(|(a, b)| (b, a))
             .collect::<HashMap<Self, usize>>()
     }
 
@@ -72,15 +70,17 @@ struct Robot {
 }
 
 impl Robot {
-    fn move_next(&mut self, next_way_point: WayPoint, ordering: &HashMap<WayPoint, usize>) {
-        if self.way_point == next_way_point {
-            self.distance += ordering.len();
+    fn move_next(&self, next_way_point: WayPoint, ordering: &HashMap<WayPoint, usize>) -> Self {
+        let travelled = if self.way_point == next_way_point {
+            ordering.len()
         } else {
-            let travelled = (ordering.len() + ordering[&next_way_point]
-                - ordering[&self.way_point])
-                % ordering.len();
-            self.distance += travelled;
-            self.way_point = next_way_point;
+            (ordering.len() + ordering[&next_way_point] - ordering[&self.way_point])
+                % ordering.len()
+        };
+
+        Self {
+            way_point: next_way_point,
+            distance: self.distance + travelled,
         }
     }
 }
