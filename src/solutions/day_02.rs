@@ -2,22 +2,29 @@ use itertools::Itertools;
 use std::collections::HashMap;
 
 pub fn solve_1(program: &str) -> usize {
+    solve(program, false)
+}
+
+pub fn solve_2(program: &str) -> usize {
+    solve(program, true)
+}
+
+fn solve(program: &str, sorted: bool) -> usize {
+    let ordering = WayPoint::ordering();
+
     let program = program.chars().map(|c| WayPoint::from(c)).collect_vec();
-    let ordering = [
-        WayPoint::R,
-        WayPoint::O,
-        WayPoint::Y,
-        WayPoint::G,
-        WayPoint::B,
-        WayPoint::V,
-    ]
-    .into_iter()
-    .enumerate()
-    .map(|(a, b)| (b, a))
-    .collect::<HashMap<WayPoint, usize>>();
+    let processed_program = if sorted {
+        program
+            .into_iter()
+            .sorted_by_key(|waypoint| ordering[waypoint])
+            .rev()
+            .collect_vec()
+    } else {
+        program
+    };
 
     let mut robot = Robot::starting_position();
-    for waypoint in program {
+    for waypoint in processed_program {
         robot.move_next(waypoint, &ordering);
     }
 
@@ -35,14 +42,23 @@ enum WayPoint {
 }
 
 impl WayPoint {
+    fn ordering() -> HashMap<Self, usize> {
+        let waypoints = [Self::R, Self::O, Self::Y, Self::G, Self::B, Self::V];
+        waypoints
+            .into_iter()
+            .enumerate()
+            .map(|(a, b)| (b, if a == 0 { waypoints.len() } else { a }))
+            .collect::<HashMap<Self, usize>>()
+    }
+
     fn from(c: char) -> Self {
         match c {
-            'r' => WayPoint::R,
-            'o' => WayPoint::O,
-            'y' => WayPoint::Y,
-            'g' => WayPoint::G,
-            'b' => WayPoint::B,
-            'v' => WayPoint::V,
+            'r' => Self::R,
+            'o' => Self::O,
+            'y' => Self::Y,
+            'g' => Self::G,
+            'b' => Self::B,
+            'v' => Self::V,
             _ => unreachable!(),
         }
     }
@@ -99,5 +115,25 @@ mod tests {
         let input = include_str!("../../inputs/day_02.txt").trim();
 
         assert_eq!(3_937, solve_1(input));
+    }
+
+    #[test]
+    fn day_02_part_02_sample() {
+        let sample_1 = "rybryb";
+        let sample_2 = "vrvbvg";
+        let sample_3 = "groovyyoyo";
+        let sample_4 = "roygbvroygbvroygbv";
+
+        assert_eq!(32, solve_2(sample_1));
+        assert_eq!(33, solve_2(sample_2));
+        assert_eq!(55, solve_2(sample_3));
+        assert_eq!(103, solve_2(sample_4));
+    }
+
+    #[test]
+    fn day_02_part_02_solution() {
+        let input = include_str!("../../inputs/day_02.txt").trim();
+
+        assert_eq!(6_397, solve_2(input));
     }
 }
