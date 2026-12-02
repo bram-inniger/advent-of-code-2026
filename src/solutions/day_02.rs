@@ -23,7 +23,7 @@ fn solve(program: &str, sorted: bool) -> usize {
         program
     };
 
-    let mut robot = Robot::starting_position();
+    let mut robot = Robot::default();
     for waypoint in processed_program {
         robot.move_next(waypoint, &ordering);
     }
@@ -31,8 +31,9 @@ fn solve(program: &str, sorted: bool) -> usize {
     robot.distance
 }
 
-#[derive(Debug, Copy, Clone, Ord, PartialOrd, Eq, PartialEq, Hash)]
+#[derive(Debug, Copy, Clone, Ord, PartialOrd, Eq, PartialEq, Hash, Default)]
 enum WayPoint {
+    #[default]
     R,
     O,
     Y,
@@ -64,20 +65,13 @@ impl WayPoint {
     }
 }
 
-#[derive(Debug, Copy, Clone, Ord, PartialOrd, Eq, PartialEq, Hash)]
+#[derive(Debug, Copy, Clone, Ord, PartialOrd, Eq, PartialEq, Hash, Default)]
 struct Robot {
     way_point: WayPoint,
     distance: usize,
 }
 
 impl Robot {
-    fn starting_position() -> Self {
-        Self {
-            way_point: WayPoint::R,
-            distance: 0,
-        }
-    }
-
     fn move_next(&mut self, next_way_point: WayPoint, ordering: &HashMap<WayPoint, usize>) {
         if self.way_point == next_way_point {
             self.distance += ordering.len();
