@@ -9,7 +9,7 @@ The solutions (both parts, including tests) can be found under ["src/solutions"]
 
 ## How to run
 
-    $ git clone git@github.com:bram-inniger/advent-of-code-2026-rust.git
+    $ git clone git@github.com:bram-inniger/advent-of-code-2026.git
     $ cd advent-of-code-2026
     $ cargo test
 

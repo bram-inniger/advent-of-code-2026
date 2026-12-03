@@ -1,6 +1,6 @@
 # Puzzle descriptions and personal inputs are copyrighted: https://adventofcode.com/about#legal
-/inputs
-/problems
+/inputs/*.txt
+/problems/*.txt
 
 /target
 
