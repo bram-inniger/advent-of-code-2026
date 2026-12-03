@@ -4,8 +4,7 @@ use std::io::Write;
 use std::ops::Not;
 use std::{env, process};
 
-use chrono::Datelike;
-use chrono::prelude::Utc;
+use chrono::{Datelike, Local};
 use indoc::indoc;
 
 /// Binary to scaffold code for a new Advent of Code day.
@@ -55,7 +54,7 @@ impl Config {
         let day = if args.len() >= 2 {
             args[1].parse().map_err(|_| "invalid day")?
         } else {
-            Utc::now().day() as u8
+            Local::now().day() as u8
         };
 
         let overwrite = env::var("OVERWRITE").is_ok();
