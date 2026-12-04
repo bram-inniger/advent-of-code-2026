@@ -23,27 +23,6 @@ struct Map {
 }
 
 impl Map {
-    fn from(map: &str) -> Self {
-        let trees = map
-            .lines()
-            .enumerate()
-            .flat_map(|(y, line)| {
-                line.chars()
-                    .enumerate()
-                    .filter(|(_, c)| match c {
-                        '#' => true,
-                        '.' => false,
-                        _ => unreachable!(),
-                    })
-                    .map(move |(x, _)| Coordinate {
-                        x: i32::try_from(x).expect("index out of i32 range"),
-                        y: i32::try_from(y).expect("index out of i32 range"),
-                    })
-            })
-            .collect();
-        Self { trees }
-    }
-
     fn pairs(&self) -> Vec<(Coordinate, Coordinate)> {
         self.trees
             .iter()
@@ -70,6 +49,29 @@ impl Map {
         };
 
         self.trees.contains(&bottom_left) && self.trees.contains(&bottom_right)
+    }
+}
+
+impl From<&str> for Map {
+    fn from(map: &str) -> Self {
+        let trees = map
+            .lines()
+            .enumerate()
+            .flat_map(|(y, line)| {
+                line.chars()
+                    .enumerate()
+                    .filter(|(_, c)| match c {
+                        '#' => true,
+                        '.' => false,
+                        _ => unreachable!(),
+                    })
+                    .map(move |(x, _)| Coordinate {
+                        x: i32::try_from(x).expect("index out of i32 range"),
+                        y: i32::try_from(y).expect("index out of i32 range"),
+                    })
+            })
+            .collect();
+        Self { trees }
     }
 }
 

@@ -1,15 +1,15 @@
-use rustc_hash::FxHashSet;
+use itertools::Itertools;
 
 pub fn solve_1(barcodes: &str) -> usize {
     barcodes
         .lines()
-        .map(|barcode| Barcode::from(barcode))
+        .map(Barcode::from)
         .map(|barcode| barcode.min_instruction_len())
         .sum()
 }
 
 pub fn solve_2(barcode: &str) -> usize {
-    Barcode::from(&barcode.replace("\n", "")).min_instruction_len()
+    Barcode::from(barcode.lines().collect::<String>().as_str()).min_instruction_len()
 }
 
 #[derive(Debug, Clone)]
@@ -18,59 +18,42 @@ struct Barcode {
 }
 
 impl Barcode {
-    fn from(barcode: &str) -> Self {
-        let colours = barcode.chars().map(|colour| Colour::from(colour)).collect();
-        Self { colours }
-    }
-
     fn min_instruction_len(&self) -> usize {
         (1..=self.colours.len())
-            .filter(|&instruction_len| {
-                (0..instruction_len)
-                    .map(|d_idx| {
-                        (d_idx..self.colours.len())
-                            .step_by(instruction_len)
-                            .flat_map(|idx| match self.colours[idx] {
-                                Colour::Legible(legible) => Some(legible),
-                                Colour::Illegible => None,
-                            })
-                            .collect::<FxHashSet<_>>()
-                    })
-                    .all(|seen| seen.len() <= 1)
-            })
-            .next()
+            .find(|&instruction_len| self.is_valid(instruction_len))
             .expect("a minimum instruction length exists")
+    }
+
+    fn is_valid(&self, instruction_len: usize) -> bool {
+        (0..instruction_len).all(|d_idx| {
+            self.colours[d_idx..]
+                .iter()
+                .step_by(instruction_len)
+                .filter(|&&colour| colour != Colour::Illegible)
+                .all_equal()
+        })
+    }
+}
+
+impl From<&str> for Barcode {
+    fn from(barcode: &str) -> Self {
+        let colours = barcode.chars().map(Colour::from).collect();
+        Self { colours }
     }
 }
 
 #[derive(Debug, Copy, Clone, Ord, PartialOrd, Eq, PartialEq, Hash)]
 enum Colour {
-    Legible(LegibleColour),
-    Illegible,
-}
-
-impl Colour {
-    fn from(colour: char) -> Self {
-        match colour {
-            'r' | 'o' | 'y' | 'g' | 'b' | 'v' => Self::Legible(LegibleColour::from(colour)),
-            '?' => Self::Illegible,
-            _ => unreachable!(),
-        }
-    }
-}
-
-#[derive(Debug, Copy, Clone, Ord, PartialOrd, Eq, PartialEq, Hash)]
-enum LegibleColour {
     Red,
     Orange,
     Yellow,
     Green,
     Blue,
     Violet,
+    Illegible,
 }
 
-impl LegibleColour {
-    //noinspection DuplicatedCode
+impl From<char> for Colour {
     fn from(colour: char) -> Self {
         match colour {
             'r' => Self::Red,
@@ -79,6 +62,7 @@ impl LegibleColour {
             'g' => Self::Green,
             'b' => Self::Blue,
             'v' => Self::Violet,
+            '?' => Self::Illegible,
             _ => unreachable!(),
         }
     }

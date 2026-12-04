@@ -48,8 +48,9 @@ impl WayPoint {
             .map(|(a, b)| (b, a))
             .collect()
     }
+}
 
-    //noinspection DuplicatedCode
+impl From<char> for WayPoint {
     fn from(c: char) -> Self {
         match c {
             'r' => Self::R,
