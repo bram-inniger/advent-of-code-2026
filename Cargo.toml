@@ -32,5 +32,5 @@ criterion = { version = "0.8.2", features = ["html_reports"] }
 pretty_assertions = "1.4.1"
 
 [[bench]]
-name = "day_01_bench"
+name = "day_04_bench"
 harness = false

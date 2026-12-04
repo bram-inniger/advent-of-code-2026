@@ -5,18 +5,18 @@ use criterion::{Criterion, criterion_group, criterion_main};
 /// ```shell
 /// $ cargo bench
 /// ```
-fn day01(c: &mut Criterion) {
-    let input = include_str!("../inputs/day_01.txt").trim();
-    let mut group = c.benchmark_group("day01");
+fn day04(c: &mut Criterion) {
+    let input = include_str!("../inputs/day_04.txt").trim();
+    let mut group = c.benchmark_group("day04");
 
     group.bench_function("part1", |b| {
-        b.iter(|| day_01::solve_1(input));
+        b.iter(|| day_04::solve_1(input));
     });
 
     group.bench_function("part2", |b| {
-        b.iter(|| day_01::solve_2(input));
+        b.iter(|| day_04::solve_2(input));
     });
 }
 
-criterion_group!(benches, day01);
+criterion_group!(benches, day04);
 criterion_main!(benches);
