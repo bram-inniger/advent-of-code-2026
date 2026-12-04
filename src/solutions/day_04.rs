@@ -8,6 +8,10 @@ pub fn solve_1(barcodes: &str) -> usize {
         .sum()
 }
 
+pub fn solve_2(barcode: &str) -> usize {
+    Barcode::from(&barcode.replace("\n", "")).min_instruction_len()
+}
+
 #[derive(Debug, Clone)]
 struct Barcode {
     colours: Vec<Colour>,
@@ -118,5 +122,34 @@ mod tests {
         let input = include_str!("../../inputs/day_04.txt").trim();
 
         assert_eq!(7_995, solve_1(input));
+    }
+
+    #[test]
+    fn day_04_part_02_sample() {
+        let sample = indoc! {"
+            rro??
+            ?g
+            ?g???
+            ??r?????
+            ??g?
+            ??
+            yy?v?o
+            ???v
+            b?g??
+            ?y??v?or
+            ????r?o
+            ??
+            ?????
+            ?r??v?r
+        "};
+
+        assert_eq!(16, solve_2(sample));
+    }
+
+    #[test]
+    fn day_04_part_02_solution() {
+        let input = include_str!("../../inputs/day_04.txt").trim();
+
+        assert_eq!(1_813, solve_2(input));
     }
 }
