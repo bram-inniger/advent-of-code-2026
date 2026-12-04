@@ -49,6 +49,7 @@ impl WayPoint {
             .collect()
     }
 
+    //noinspection DuplicatedCode
     fn from(c: char) -> Self {
         match c {
             'r' => Self::R,
