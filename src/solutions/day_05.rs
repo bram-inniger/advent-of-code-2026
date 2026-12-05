@@ -1,30 +1,28 @@
-use itertools::{Itertools, repeat_n};
+use itertools::Itertools;
 use regex::Regex;
 use rustc_hash::FxHashSet;
 use std::collections::VecDeque;
 use std::sync::LazyLock;
 
-pub fn solve_1(buttons: &str) -> u32 {
-    let buttons = buttons.split(" ").map(Button::from).collect_vec();
+const MAX_PRESSES: u32 = 3;
+const MAX_DISPLAY: u32 = 9_999;
 
-    (0..=3)
-        .flat_map(|k| {
-            repeat_n(buttons.iter(), k)
-                .multi_cartesian_product()
-                .map(|combo| combo.iter().fold(0, |acc, button| button.press(acc)))
-        })
-        .unique()
-        .sum()
+pub fn solve_1(buttons: &str) -> u32 {
+    solve(buttons, false, true)
 }
 
 pub fn solve_2(buttons: &str) -> u32 {
+    solve(buttons, true, false)
+}
+
+fn solve(buttons: &str, check_display: bool, check_presses: bool) -> u32 {
     let buttons = buttons.split(" ").map(Button::from).collect_vec();
     let mut seen = FxHashSet::<u32>::default();
-    let mut to_visit = VecDeque::<u32>::default();
-    to_visit.push_back(0);
+    let mut to_visit = VecDeque::<(u32, u32)>::default();
+    to_visit.push_back((0, 0));
 
-    while let Some(display) = to_visit.pop_front() {
-        if seen.contains(&display) {
+    while let Some((display, nr_presses)) = to_visit.pop_front() {
+        if seen.contains(&display) || (check_presses && nr_presses > MAX_PRESSES) {
             continue;
         }
 
@@ -32,11 +30,25 @@ pub fn solve_2(buttons: &str) -> u32 {
         buttons
             .iter()
             .map(|button| button.press(display))
-            .filter(|&new_display| new_display <= 9_999)
-            .for_each(|new_display| to_visit.push_back(new_display));
+            .filter(|&new_display| !check_display || new_display <= MAX_DISPLAY)
+            .for_each(|new_display| to_visit.push_back((new_display, nr_presses + 1)));
     }
 
     seen.iter().sum()
+}
+
+#[allow(dead_code)]
+fn solve_1_combinatorics(buttons: &str) -> u32 {
+    let buttons = buttons.split(" ").map(Button::from).collect_vec();
+
+    (0..=3)
+        .flat_map(|k| {
+            itertools::repeat_n(buttons.iter(), k)
+                .multi_cartesian_product()
+                .map(|combo| combo.iter().fold(0, |acc, button| button.press(acc)))
+        })
+        .unique()
+        .sum()
 }
 
 #[derive(Debug, Clone)]
