@@ -1,0 +1,128 @@
+use itertools::{Itertools, repeat_n};
+use regex::Regex;
+use std::sync::LazyLock;
+
+pub fn solve_1(buttons: &str) -> u32 {
+    let buttons = buttons.split(" ").map(Button::from).collect_vec();
+
+    (0..=3)
+        .flat_map(|k| {
+            repeat_n(buttons.iter(), k)
+                .multi_cartesian_product()
+                .map(|combo| combo.iter().fold(0, |acc, button| button.press(acc)))
+        })
+        .unique()
+        .sum()
+}
+
+#[derive(Debug, Clone)]
+enum Button {
+    Append(u32),
+    Multiply(u32),
+    Divide(u32),
+    Replace(String, String),
+    Octal,
+    Backspace,
+}
+
+impl Button {
+    const APPEND_RE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^\[(?<digit_a>\d+)]$").expect("a valid regex"));
+    const MULTIPLY_RE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^\[(\*(?<digit_a>\d+))]$").expect("a valid regex"));
+    const DIVIDE_RE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^\[(/(?<digit_a>\d+))]$").expect("a valid regex"));
+    const REPLACE_RE: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"^\[((?<digit_a>\d+)->(?<digit_b>\d+))]$").expect("a valid regex")
+    });
+
+    fn press(&self, display: u32) -> u32 {
+        match self {
+            Button::Append(a) => {
+                let appended = format!("{display}{a}");
+                appended.parse().unwrap()
+            }
+            Button::Multiply(a) => display * a,
+            Button::Divide(a) => display / a,
+            Button::Replace(a, b) => {
+                let replaced = display.to_string().replace(a, b);
+                replaced.parse().unwrap()
+            }
+            Button::Octal => {
+                let octal = format!("{:o}", display);
+                octal.parse().unwrap()
+            }
+            Button::Backspace => display / 10,
+        }
+    }
+}
+
+impl From<&str> for Button {
+    fn from(button: &str) -> Self {
+        match button {
+            _ if Self::APPEND_RE.is_match(button) => {
+                let digit_a = Self::APPEND_RE.captures(button).unwrap()["digit_a"]
+                    .parse::<u32>()
+                    .unwrap();
+                Self::Append(digit_a)
+            }
+            _ if Self::MULTIPLY_RE.is_match(button) => {
+                let digit_a = Self::MULTIPLY_RE.captures(button).unwrap()["digit_a"]
+                    .parse::<u32>()
+                    .unwrap();
+                Self::Multiply(digit_a)
+            }
+            _ if Self::DIVIDE_RE.is_match(button) => {
+                let digit_a = Self::DIVIDE_RE.captures(button).unwrap()["digit_a"]
+                    .parse::<u32>()
+                    .unwrap();
+                Self::Divide(digit_a)
+            }
+            _ if Self::REPLACE_RE.is_match(button) => {
+                let captures = Self::REPLACE_RE.captures(button).unwrap();
+                let digit_a = captures["digit_a"].to_string();
+                let digit_b = captures["digit_b"].to_string();
+                Self::Replace(digit_a, digit_b)
+            }
+            "[oct]" => Self::Octal,
+            "[bksp]" => Self::Backspace,
+            _ => unreachable!(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use pretty_assertions::assert_eq;
+
+    use super::*;
+
+    #[test]
+    fn day_05_part_01_sample() {
+        let sample = "[9] [*9] [/2] [1->9] [oct] [bksp]";
+
+        assert_eq!(3, Button::Append(3).press(0));
+        assert_eq!(33, Button::Append(3).press(3));
+        assert_eq!(0, Button::Multiply(11).press(0));
+        assert_eq!(1_353, Button::Multiply(11).press(123));
+        assert_eq!(16, Button::Divide(7).press(118));
+        assert_eq!(2, Button::Divide(7).press(16));
+        assert_eq!(
+            808,
+            Button::Replace("1".to_owned(), "8".to_owned()).press(101)
+        );
+        assert_eq!(8, Button::Replace("0".to_owned(), "8".to_owned()).press(0));
+        assert_eq!(173, Button::Octal.press(123));
+        assert_eq!(255, Button::Octal.press(173));
+        assert_eq!(2, Button::Backspace.press(26));
+        assert_eq!(0, Button::Backspace.press(2));
+        assert_eq!(4_268, solve_1(sample));
+    }
+
+    #[test]
+    fn day_05_part_01_solution() {
+        let input = include_str!("../../inputs/day_05.txt").trim();
+
+        assert_eq!(24_948, solve_1(input));
+    }
+}
