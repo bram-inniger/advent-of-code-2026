@@ -1,5 +1,7 @@
 use itertools::{Itertools, repeat_n};
 use regex::Regex;
+use rustc_hash::FxHashSet;
+use std::collections::VecDeque;
 use std::sync::LazyLock;
 
 pub fn solve_1(buttons: &str) -> u32 {
@@ -13,6 +15,28 @@ pub fn solve_1(buttons: &str) -> u32 {
         })
         .unique()
         .sum()
+}
+
+pub fn solve_2(buttons: &str) -> u32 {
+    let buttons = buttons.split(" ").map(Button::from).collect_vec();
+    let mut seen = FxHashSet::<u32>::default();
+    let mut to_visit = VecDeque::<u32>::default();
+    to_visit.push_back(0);
+
+    while let Some(display) = to_visit.pop_front() {
+        if seen.contains(&display) {
+            continue;
+        }
+
+        seen.insert(display);
+        buttons
+            .iter()
+            .map(|button| button.press(display))
+            .filter(|&new_display| new_display <= 9_999)
+            .for_each(|new_display| to_visit.push_back(new_display));
+    }
+
+    seen.iter().sum()
 }
 
 #[derive(Debug, Clone)]
@@ -124,5 +148,19 @@ mod tests {
         let input = include_str!("../../inputs/day_05.txt").trim();
 
         assert_eq!(24_948, solve_1(input));
+    }
+
+    #[test]
+    fn day_05_part_02_sample() {
+        let sample = "[9] [*9] [/2] [1->9] [oct] [bksp]";
+
+        assert_eq!(35_332_647, solve_2(sample));
+    }
+
+    #[test]
+    fn day_05_part_02_solution() {
+        let input = include_str!("../../inputs/day_05.txt").trim();
+
+        assert_eq!(37_933_554, solve_2(input));
     }
 }
