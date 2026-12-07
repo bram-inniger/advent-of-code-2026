@@ -19,3 +19,9 @@ pub fn gcd(a: u64, b: u64) -> u64 {
 
     pair.0
 }
+
+#[derive(Debug, Copy, Clone, Ord, PartialOrd, Eq, PartialEq, Hash, Default)]
+pub struct Coordinate {
+    pub x: i32,
+    pub y: i32,
+}

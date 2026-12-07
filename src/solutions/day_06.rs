@@ -3,6 +3,7 @@ use regex::Regex;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::ops::Not;
 use std::sync::LazyLock;
+use crate::util::Coordinate;
 
 pub fn solve_1(connections: &str) -> u32 {
     let connections = connections.lines().map(Connection::from).collect_vec();
@@ -228,12 +229,6 @@ enum Orientation {
     FlipRot1,
     FlipRot2,
     FlipRot3,
-}
-
-#[derive(Debug, Copy, Clone, Ord, PartialOrd, Eq, PartialEq, Hash, Default)]
-pub struct Coordinate {
-    x: i32,
-    y: i32,
 }
 
 #[cfg(test)]
