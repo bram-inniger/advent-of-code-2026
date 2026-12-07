@@ -1,26 +1,66 @@
 use crate::util::Coordinate;
+use itertools::Itertools;
 use regex::Regex;
 use rustc_hash::FxHashMap;
 use std::sync::LazyLock;
+use z3::ast::Real;
+use z3::{Model, SatResult, Solver};
 
 pub fn solve_1(instructions: &str) -> Coordinate {
-    let instructions = instructions
-        .lines()
-        .map(Instruction::from)
-        .map(|instruction| (instruction.location(), instruction))
-        .collect::<FxHashMap<_, _>>();
-    instructions["SHOVEL"].value(&instructions)
+    solve(instructions, "SHOVEL")
 }
 
-#[derive(Debug, Clone, Ord, PartialOrd, Eq, PartialEq, Hash)]
+pub fn solve_2(instructions: &str) -> Coordinate {
+    solve(instructions, "X")
+}
+
+fn solve(instructions: &str, location: &str) -> Coordinate {
+    let instructions = instructions.lines().map(Instruction::from).collect_vec();
+    let solver = Solver::new();
+    let mut variables = FxHashMap::default();
+
+    for instruction in &instructions {
+        instruction.add_constraint(&solver, &mut variables);
+    }
+
+    assert_eq!(solver.check(), SatResult::Sat);
+    let model = solver.get_model().expect("a model for the instructions");
+    let Z3Coordinate { x, y } = variables_of(location, &mut variables);
+
+    Coordinate {
+        x: value_of(&x, &model),
+        y: value_of(&y, &model),
+    }
+}
+
+fn variables_of(location: &str, variables: &mut FxHashMap<String, Z3Coordinate>) -> Z3Coordinate {
+    variables
+        .entry(location.to_owned())
+        .or_insert_with(|| Z3Coordinate {
+            x: Real::new_const(format!("{location}.x")),
+            y: Real::new_const(format!("{location}.y")),
+        })
+        .clone()
+}
+
+fn value_of(variable: &Real, model: &Model) -> i32 {
+    let (numerator, denominator) = model
+        .eval(variable, true)
+        .and_then(|value| value.as_rational())
+        .expect("a concrete value");
+
+    i32::try_from(numerator / denominator).expect("an integer value")
+}
+
+#[derive(Debug, Clone)]
 enum Instruction {
     Absolute {
         location: String,
-        coordinate: Coordinate,
+        coordinate: Z3Coordinate,
     },
     Relative {
         location: String,
-        coordinate: Coordinate,
+        coordinate: Z3Coordinate,
         from: String,
     },
     Between {
@@ -45,37 +85,41 @@ impl Instruction {
         .expect("a valid regex")
     });
 
-    fn location(&self) -> String {
+    fn add_constraint(&self, solver: &Solver, variables: &mut FxHashMap<String, Z3Coordinate>) {
         match self {
-            Instruction::Absolute { location, .. } => location.to_owned(),
-            Instruction::Relative { location, .. } => location.to_owned(),
-            Instruction::Between { location, .. } => location.to_owned(),
-        }
-    }
-
-    fn value(&self, instructions: &FxHashMap<String, Self>) -> Coordinate {
-        match self {
-            Instruction::Absolute { coordinate, .. } => *coordinate,
-            Instruction::Relative {
-                coordinate, from, ..
+            Instruction::Absolute {
+                location,
+                coordinate,
             } => {
-                let from_value = instructions[from].value(instructions);
-                Coordinate {
-                    x: coordinate.x + from_value.x,
-                    y: coordinate.y + from_value.y,
-                }
+                let Z3Coordinate { x: l_x, y: l_y } = variables_of(location, variables);
+                solver.assert(l_x.eq(coordinate.x.clone()));
+                solver.assert(l_y.eq(coordinate.y.clone()));
+            }
+            Instruction::Relative {
+                location,
+                coordinate,
+                from,
+            } => {
+                let Z3Coordinate { x: l_x, y: l_y } = variables_of(location, variables);
+                let Z3Coordinate { x: f_x, y: f_y } = variables_of(from, variables);
+                solver.assert(l_x.eq(Real::add(&[f_x, coordinate.x.clone()])));
+                solver.assert(l_y.eq(Real::add(&[f_y, coordinate.y.clone()])));
             }
             Instruction::Between {
+                location,
                 between_a,
                 between_b,
-                ..
             } => {
-                let between_a_value = instructions[between_a].value(instructions);
-                let between_b_value = instructions[between_b].value(instructions);
-                Coordinate {
-                    x: (between_a_value.x + between_b_value.x) / 2,
-                    y: (between_a_value.y + between_b_value.y) / 2,
-                }}
+                let Z3Coordinate { x: l_x, y: l_y } = variables_of(location, variables);
+                let Z3Coordinate { x: a_x, y: a_y } = variables_of(between_a, variables);
+                let Z3Coordinate { x: b_x, y: b_y } = variables_of(between_b, variables);
+                solver.assert(
+                    Real::mul(&[Real::from_rational(2, 1), l_x]).eq(Real::add(&[a_x, b_x])),
+                );
+                solver.assert(
+                    Real::mul(&[Real::from_rational(2, 1), l_y]).eq(Real::add(&[a_y, b_y])),
+                );
+            }
         }
     }
 }
@@ -87,24 +131,22 @@ impl From<&str> for Instruction {
                 let caps = Self::ABSOLUTE_RE
                     .captures(instruction)
                     .expect("the regex matches");
+                let x = Real::from_rational(caps["x"].parse().expect("a valid integer"), 1);
+                let y = Real::from_rational(caps["y"].parse().expect("a valid integer"), 1);
                 Self::Absolute {
                     location: caps["location"].to_owned(),
-                    coordinate: Coordinate {
-                        x: caps["x"].parse().expect("a valid integer"),
-                        y: caps["y"].parse().expect("a valid integer"),
-                    },
+                    coordinate: Z3Coordinate { x, y },
                 }
             }
             _ if Self::RELATIVE_RE.is_match(instruction) => {
                 let caps = Self::RELATIVE_RE
                     .captures(instruction)
                     .expect("the regex matches");
+                let x = Real::from_rational(caps["x"].parse().expect("a valid integer"), 1);
+                let y = Real::from_rational(caps["y"].parse().expect("a valid integer"), 1);
                 Self::Relative {
                     location: caps["location"].to_owned(),
-                    coordinate: Coordinate {
-                        x: caps["x"].parse().expect("a valid integer"),
-                        y: caps["y"].parse().expect("a valid integer"),
-                    },
+                    coordinate: Z3Coordinate { x, y },
                     from: caps["from"].to_owned(),
                 }
             }
@@ -121,6 +163,12 @@ impl From<&str> for Instruction {
             _ => unreachable!(),
         }
     }
+}
+
+#[derive(Debug, Clone)]
+struct Z3Coordinate {
+    x: Real,
+    y: Real,
 }
 
 #[cfg(test)]
@@ -143,13 +191,43 @@ mod tests {
             D is between E and B
         "};
 
-        assert_eq!(Coordinate { x: 10_185, y: 13_797 }, solve_1(sample));
+        assert_eq!(
+            Coordinate {
+                x: 10_185,
+                y: 13_797,
+            },
+            solve_1(sample)
+        );
     }
 
     #[test]
     fn day_07_part_01_solution() {
         let input = include_str!("../../inputs/day_07.txt").trim();
 
-        assert_eq!(Coordinate { x: 17_140, y: 14_715 }, solve_1(input));
+        assert_eq!(
+            Coordinate {
+                x: 17_140,
+                y: 14_715,
+            },
+            solve_1(input)
+        );
+    }
+
+    #[test]
+    fn day_07_part_02_sample() {
+        // No sample inputs given
+    }
+
+    #[test]
+    fn day_07_part_02_solution() {
+        let input = include_str!("../../inputs/day_07.txt").trim();
+
+        assert_eq!(
+            Coordinate {
+                x: 13_744,
+                y: 12_365,
+            },
+            solve_2(input)
+        );
     }
 }
