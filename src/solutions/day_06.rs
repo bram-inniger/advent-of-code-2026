@@ -1,9 +1,9 @@
+use crate::util::Coordinate;
 use itertools::Itertools;
 use regex::Regex;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::ops::Not;
 use std::sync::LazyLock;
-use crate::util::Coordinate;
 
 pub fn solve_1(connections: &str) -> u32 {
     let connections = connections.lines().map(Connection::from).collect_vec();
@@ -23,17 +23,13 @@ struct Connection {
     destinations: Vec<u32>,
 }
 
-impl Connection {
-    const CONNECTION_RE: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"^(?<origin>\d+)-(?<destinations>(\d+,)*(\d+))$").expect("a valid regex")
-    });
-}
+static CONNECTION_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^(?<origin>\d+)-(?<destinations>(\d+,)*(\d+))$").expect("a valid regex")
+});
 
 impl From<&str> for Connection {
     fn from(value: &str) -> Self {
-        let caps = Self::CONNECTION_RE
-            .captures(value)
-            .expect("the regex to match");
+        let caps = CONNECTION_RE.captures(value).expect("the regex to match");
         let origin = caps["origin"].parse().expect("a valid integer");
         let destinations = caps["destinations"]
             .split(",")
@@ -75,7 +71,7 @@ impl Grid {
         links
     }
 
-    fn arrange(links: &FxHashMap<u32, FxHashSet<u32>>) -> Grid {
+    fn arrange(links: &FxHashMap<u32, FxHashSet<u32>>) -> Self {
         let dim = links.len().isqrt();
         if dim * dim != links.len() {
             panic!(
@@ -99,7 +95,7 @@ impl Grid {
 
         // Follow its edge
         let mut light = corner;
-        for x in 1..dim {
+        for array_light in &mut lights[0][1..] {
             light = *links[&light]
                 .iter()
                 .filter(|neighbour| seen.contains(neighbour).not())
@@ -107,7 +103,7 @@ impl Grid {
                     [Position::Edge, Position::Corner].contains(&Self::position(neighbour, links))
                 })
                 .expect("an edge or corner neighbour to exist");
-            lights[0][x] = light;
+            *array_light = light;
             seen.insert(light);
         }
 
@@ -128,7 +124,7 @@ impl Grid {
             }
         }
 
-        Grid { lights, dim }
+        Self { lights, dim }
     }
 
     fn position(origin: u32, links: &FxHashMap<u32, FxHashSet<u32>>) -> Position {
@@ -172,7 +168,7 @@ impl Grid {
         .map(|orientation| {
             let shift = i32::try_from(self.dim - 1).expect("dimension fits into i32");
             start_coordinates.map(|coordinate| match orientation {
-                    Orientation::Start => Coordinate { x: coordinate.x, y: coordinate.y },
+                    Orientation::Start => coordinate,
                     Orientation::Rot1 => Coordinate { x: shift - coordinate.y, y: coordinate.x },
                     Orientation::Rot2 => Coordinate { x: shift - coordinate.x, y: shift - coordinate.y },
                     Orientation::Rot3 => Coordinate { x: coordinate.y, y: shift - coordinate.x },

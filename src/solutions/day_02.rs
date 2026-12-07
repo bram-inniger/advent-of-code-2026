@@ -12,7 +12,7 @@ pub fn solve_2(program: &str) -> usize {
 fn solve(program: &str, sorted: bool) -> usize {
     let ordering = WayPoint::ordering();
 
-    let program = program.chars().map(|c| WayPoint::from(c)).collect_vec();
+    let program = program.chars().map(WayPoint::from).collect_vec();
     let processed_program = if sorted {
         program
             .into_iter()

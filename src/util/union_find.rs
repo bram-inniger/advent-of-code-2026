@@ -10,7 +10,7 @@ pub struct UnionFind {
 
 impl UnionFind {
     pub fn new(n: usize) -> Self {
-        UnionFind {
+        Self {
             parents: (0..n).collect(),
             ranks: vec![0; n],
             set_count: n,
@@ -43,7 +43,7 @@ impl UnionFind {
         }
     }
 
-    pub fn set_count(&self) -> usize {
+    pub const fn set_count(&self) -> usize {
         self.set_count
     }
 

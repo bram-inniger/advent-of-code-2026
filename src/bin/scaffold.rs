@@ -50,7 +50,7 @@ struct Config {
 }
 
 impl Config {
-    fn build(args: &[String]) -> Result<Config, &'static str> {
+    fn build(args: &[String]) -> Result<Self, &'static str> {
         let day = if args.len() >= 2 {
             args[1].parse().map_err(|_| "invalid day")?
         } else {
@@ -59,7 +59,7 @@ impl Config {
 
         let overwrite = env::var("OVERWRITE").is_ok();
 
-        Ok(Config { day, overwrite })
+        Ok(Self { day, overwrite })
     }
 }
 

@@ -27,7 +27,7 @@ pub fn a_star<T: Graphable>(start: T, target: T, context: &T::Context) -> Option
 
     g_scores.insert(start.clone(), g_score);
     open_set.push(Node {
-        state: start.clone(),
+        state: start,
         g_score,
         f_score,
     });

@@ -62,60 +62,60 @@ enum Button {
 }
 
 impl Button {
-    const APPEND_RE: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^\[(?<digit_a>\d+)]$").expect("a valid regex"));
-    const MULTIPLY_RE: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^\[(\*(?<digit_a>\d+))]$").expect("a valid regex"));
-    const DIVIDE_RE: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^\[(/(?<digit_a>\d+))]$").expect("a valid regex"));
-    const REPLACE_RE: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"^\[((?<digit_a>\d+)->(?<digit_b>\d+))]$").expect("a valid regex")
-    });
-
     fn press(&self, display: u32) -> u32 {
         match self {
-            Button::Append(a) => {
+            Self::Append(a) => {
                 let appended = format!("{display}{a}");
                 appended.parse().unwrap()
             }
-            Button::Multiply(a) => display * a,
-            Button::Divide(a) => display / a,
-            Button::Replace(a, b) => {
+            Self::Multiply(a) => display * a,
+            Self::Divide(a) => display / a,
+            Self::Replace(a, b) => {
                 let replaced = display.to_string().replace(a, b);
                 replaced.parse().unwrap()
             }
-            Button::Octal => {
+            Self::Octal => {
                 let octal = format!("{:o}", display);
                 octal.parse().unwrap()
             }
-            Button::Backspace => display / 10,
+            Self::Backspace => display / 10,
         }
     }
 }
 
+static APPEND_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^\[(?<digit_a>\d+)]$").expect("a valid regex"));
+static MULTIPLY_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^\[(\*(?<digit_a>\d+))]$").expect("a valid regex"));
+static DIVIDE_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^\[(/(?<digit_a>\d+))]$").expect("a valid regex"));
+static REPLACE_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^\[((?<digit_a>\d+)->(?<digit_b>\d+))]$").expect("a valid regex")
+});
+
 impl From<&str> for Button {
     fn from(button: &str) -> Self {
         match button {
-            _ if Self::APPEND_RE.is_match(button) => {
-                let digit_a = Self::APPEND_RE.captures(button).unwrap()["digit_a"]
+            _ if APPEND_RE.is_match(button) => {
+                let digit_a = APPEND_RE.captures(button).expect("the regex matches")["digit_a"]
                     .parse::<u32>()
-                    .unwrap();
+                    .expect("a valid integer");
                 Self::Append(digit_a)
             }
-            _ if Self::MULTIPLY_RE.is_match(button) => {
-                let digit_a = Self::MULTIPLY_RE.captures(button).unwrap()["digit_a"]
+            _ if MULTIPLY_RE.is_match(button) => {
+                let digit_a = MULTIPLY_RE.captures(button).expect("the regex matches")["digit_a"]
                     .parse::<u32>()
-                    .unwrap();
+                    .expect("a valid integer");
                 Self::Multiply(digit_a)
             }
-            _ if Self::DIVIDE_RE.is_match(button) => {
-                let digit_a = Self::DIVIDE_RE.captures(button).unwrap()["digit_a"]
+            _ if DIVIDE_RE.is_match(button) => {
+                let digit_a = DIVIDE_RE.captures(button).expect("the regex matches")["digit_a"]
                     .parse::<u32>()
-                    .unwrap();
+                    .expect("a valid integer");
                 Self::Divide(digit_a)
             }
-            _ if Self::REPLACE_RE.is_match(button) => {
-                let captures = Self::REPLACE_RE.captures(button).unwrap();
+            _ if REPLACE_RE.is_match(button) => {
+                let captures = REPLACE_RE.captures(button).expect("the regex matches");
                 let digit_a = captures["digit_a"].to_string();
                 let digit_b = captures["digit_b"].to_string();
                 Self::Replace(digit_a, digit_b)

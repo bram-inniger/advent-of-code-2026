@@ -34,3 +34,6 @@ pretty_assertions = "1.4.1"
 [[bench]]
 name = "day_05_bench"
 harness = false
+
+[lints.clippy]
+nursery = "warn"

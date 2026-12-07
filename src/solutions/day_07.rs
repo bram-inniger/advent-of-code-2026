@@ -71,23 +71,9 @@ enum Instruction {
 }
 
 impl Instruction {
-    const ABSOLUTE_RE: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"^(?<location>[A-Z]+) is at (?<x>\d+),(?<y>\d+)$").expect("a valid regex")
-    });
-    const RELATIVE_RE: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"^(?<location>[A-Z]+) is (?<x>[+-]\d+),(?<y>[+-]\d+) from (?<from>[A-Z]+)$")
-            .expect("a valid regex")
-    });
-    const BETWEEN_RE: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(
-            r"^(?<location>[A-Z]+) is between (?<between_a>[A-Z]+) and (?<between_b>[A-Z]+)$",
-        )
-        .expect("a valid regex")
-    });
-
     fn add_constraint(&self, solver: &Solver, variables: &mut FxHashMap<String, Z3Coordinate>) {
         match self {
-            Instruction::Absolute {
+            Self::Absolute {
                 location,
                 coordinate,
             } => {
@@ -95,7 +81,7 @@ impl Instruction {
                 solver.assert(l_x.eq(coordinate.x.clone()));
                 solver.assert(l_y.eq(coordinate.y.clone()));
             }
-            Instruction::Relative {
+            Self::Relative {
                 location,
                 coordinate,
                 from,
@@ -105,7 +91,7 @@ impl Instruction {
                 solver.assert(l_x.eq(Real::add(&[f_x, coordinate.x.clone()])));
                 solver.assert(l_y.eq(Real::add(&[f_y, coordinate.y.clone()])));
             }
-            Instruction::Between {
+            Self::Between {
                 location,
                 between_a,
                 between_b,
@@ -124,11 +110,23 @@ impl Instruction {
     }
 }
 
+static ABSOLUTE_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^(?<location>[A-Z]+) is at (?<x>\d+),(?<y>\d+)$").expect("a valid regex")
+});
+static RELATIVE_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^(?<location>[A-Z]+) is (?<x>[+-]\d+),(?<y>[+-]\d+) from (?<from>[A-Z]+)$")
+        .expect("a valid regex")
+});
+static BETWEEN_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^(?<location>[A-Z]+) is between (?<between_a>[A-Z]+) and (?<between_b>[A-Z]+)$")
+        .expect("a valid regex")
+});
+
 impl From<&str> for Instruction {
     fn from(instruction: &str) -> Self {
         match instruction {
-            _ if Self::ABSOLUTE_RE.is_match(instruction) => {
-                let caps = Self::ABSOLUTE_RE
+            _ if ABSOLUTE_RE.is_match(instruction) => {
+                let caps = ABSOLUTE_RE
                     .captures(instruction)
                     .expect("the regex matches");
                 let x = Real::from_rational(caps["x"].parse().expect("a valid integer"), 1);
@@ -138,8 +136,8 @@ impl From<&str> for Instruction {
                     coordinate: Z3Coordinate { x, y },
                 }
             }
-            _ if Self::RELATIVE_RE.is_match(instruction) => {
-                let caps = Self::RELATIVE_RE
+            _ if RELATIVE_RE.is_match(instruction) => {
+                let caps = RELATIVE_RE
                     .captures(instruction)
                     .expect("the regex matches");
                 let x = Real::from_rational(caps["x"].parse().expect("a valid integer"), 1);
@@ -150,10 +148,8 @@ impl From<&str> for Instruction {
                     from: caps["from"].to_owned(),
                 }
             }
-            _ if Self::BETWEEN_RE.is_match(instruction) => {
-                let caps = Self::BETWEEN_RE
-                    .captures(instruction)
-                    .expect("the regex matches");
+            _ if BETWEEN_RE.is_match(instruction) => {
+                let caps = BETWEEN_RE.captures(instruction).expect("the regex matches");
                 Self::Between {
                     location: caps["location"].to_owned(),
                     between_a: caps["between_a"].to_owned(),
