@@ -32,7 +32,7 @@ impl From<&str> for Connection {
         let caps = CONNECTION_RE.captures(value).expect("the regex to match");
         let origin = caps["origin"].parse().expect("a valid integer");
         let destinations = caps["destinations"]
-            .split(",")
+            .split(',')
             .map(|light| light.parse().expect("a valid integer"))
             .collect();
 
@@ -73,13 +73,11 @@ impl Grid {
 
     fn arrange(links: &FxHashMap<u32, FxHashSet<u32>>) -> Self {
         let dim = links.len().isqrt();
-        if dim * dim != links.len() {
-            panic!(
-                "Expecting a square grid, but len is {} and dim is {}",
-                links.len(),
-                dim
-            );
-        }
+        assert!(dim * dim == links.len(), 
+            "Expecting a square grid, but len is {} and dim is {}",
+            links.len(),
+            dim
+        );
 
         let mut seen = FxHashSet::<u32>::default();
         let mut lights = vec![vec![0; dim]; dim];
@@ -115,9 +113,7 @@ impl Grid {
                     .iter()
                     .filter(|neighbour| seen.contains(neighbour).not())
                     .collect_vec();
-                if neighbours.len() != 1 {
-                    panic!("Expected exactly 1 neighbour but got {}", neighbours.len())
-                }
+                assert!(neighbours.len() == 1, "Expected exactly 1 neighbour but got {}", neighbours.len());
                 let neighbour = *neighbours[0];
                 lights[y + 1][x] = neighbour;
                 seen.insert(neighbour);
@@ -130,8 +126,7 @@ impl Grid {
     fn position(origin: u32, links: &FxHashMap<u32, FxHashSet<u32>>) -> Position {
         let neighbour_count = links
             .get(&origin)
-            .map(|destinations| destinations.len())
-            .unwrap_or(0);
+            .map_or(0, std::collections::HashSet::len);
         match neighbour_count {
             0 => Position::OutOfBounds,
             2 => Position::Corner,

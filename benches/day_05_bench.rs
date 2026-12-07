@@ -1,4 +1,4 @@
-use advent_of_code_2026::solutions::*;
+use advent_of_code_2026::solutions::day_05;
 use criterion::{Criterion, criterion_group, criterion_main};
 
 /// Run this benchmark using

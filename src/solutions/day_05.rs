@@ -16,7 +16,7 @@ pub fn solve_2(buttons: &str) -> u32 {
 }
 
 fn solve(buttons: &str, check_display: bool, check_presses: bool) -> u32 {
-    let buttons = buttons.split(" ").map(Button::from).collect_vec();
+    let buttons = buttons.split(' ').map(Button::from).collect_vec();
     let mut seen = FxHashSet::<u32>::default();
     let mut to_visit = VecDeque::<(u32, u32)>::default();
     to_visit.push_back((0, 0));
@@ -39,7 +39,7 @@ fn solve(buttons: &str, check_display: bool, check_presses: bool) -> u32 {
 
 #[allow(dead_code)]
 fn solve_1_combinatorics(buttons: &str) -> u32 {
-    let buttons = buttons.split(" ").map(Button::from).collect_vec();
+    let buttons = buttons.split(' ').map(Button::from).collect_vec();
 
     (0..=3)
         .flat_map(|k| {
@@ -75,7 +75,7 @@ impl Button {
                 replaced.parse().unwrap()
             }
             Self::Octal => {
-                let octal = format!("{:o}", display);
+                let octal = format!("{display:o}");
                 octal.parse().unwrap()
             }
             Self::Backspace => display / 10,

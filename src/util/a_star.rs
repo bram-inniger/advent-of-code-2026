@@ -15,13 +15,13 @@ pub trait Graphable: Clone + Eq + Hash {
     }
 }
 
-pub fn a_star<T: Graphable>(start: T, target: T, context: &T::Context) -> Option<(Vec<T>, u32)> {
+pub fn a_star<T: Graphable>(start: T, target: &T, context: &T::Context) -> Option<(Vec<T>, u32)> {
     let mut open_set = BinaryHeap::new();
     let mut came_from: FxHashMap<T, T> = FxHashMap::default();
     let mut g_scores: FxHashMap<T, u32> = FxHashMap::default();
     let mut visited: FxHashSet<T> = FxHashSet::default();
 
-    let h_score = start.heuristic(&target, context);
+    let h_score = start.heuristic(target, context);
     let g_score = 0;
     let f_score = g_score + h_score;
 
@@ -43,8 +43,8 @@ pub fn a_star<T: Graphable>(start: T, target: T, context: &T::Context) -> Option
         }
         visited.insert(current.clone());
 
-        if current.is_target(&target) {
-            return Some((reconstruct_path(came_from, current), g_score));
+        if current.is_target(target) {
+            return Some((reconstruct_path(&came_from, current), g_score));
         }
 
         for (neighbor, cost) in current.neighbors(context) {
@@ -60,7 +60,7 @@ pub fn a_star<T: Graphable>(start: T, target: T, context: &T::Context) -> Option
                 continue;
             }
 
-            let h_score = neighbor.heuristic(&target, context);
+            let h_score = neighbor.heuristic(target, context);
             let g_score = potentially_better_g;
             let f_score = g_score + h_score;
 
@@ -105,7 +105,7 @@ impl<T> PartialEq for Node<T> {
 
 impl<T> Eq for Node<T> {}
 
-fn reconstruct_path<T: Graphable>(came_from: FxHashMap<T, T>, mut current: T) -> Vec<T> {
+fn reconstruct_path<T: Graphable>(came_from: &FxHashMap<T, T>, mut current: T) -> Vec<T> {
     let mut path = vec![current.clone()];
 
     while let Some(prev) = came_from.get(&current) {

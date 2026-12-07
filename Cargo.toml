@@ -36,4 +36,6 @@ name = "day_05_bench"
 harness = false
 
 [lints.clippy]
-nursery = "warn"
+nursery = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+must_use_candidate = "allow"

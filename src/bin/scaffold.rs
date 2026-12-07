@@ -38,14 +38,14 @@ fn main() {
         process::exit(1);
     });
 
-    if let Err(e) = run(config) {
+    if let Err(e) = run(&config) {
         eprintln!("Application error: {e}");
         process::exit(1);
     }
 }
 
 struct Config {
-    day: u8,
+    day: u32,
     overwrite: bool,
 }
 
@@ -54,7 +54,7 @@ impl Config {
         let day = if args.len() >= 2 {
             args[1].parse().map_err(|_| "invalid day")?
         } else {
-            Local::now().day() as u8
+            Local::now().day()
         };
 
         let overwrite = env::var("OVERWRITE").is_ok();
@@ -63,18 +63,18 @@ impl Config {
     }
 }
 
-fn run(config: Config) -> Result<(), Box<dyn Error>> {
+fn run(config: &Config) -> Result<(), Box<dyn Error>> {
     let day = format!("day_{:0>2}", config.day);
 
-    write_file(&config, &format!("./inputs/{}.txt", day), "")?;
-    write_file(&config, &format!("./problems/{}.txt", day), "")?;
+    write_file(config, &format!("./inputs/{day}.txt"), "")?;
+    write_file(config, &format!("./problems/{day}.txt"), "")?;
     write_file(
-        &config,
-        &format!("./src/solutions/{}.rs", day),
+        config,
+        &format!("./src/solutions/{day}.rs"),
         &TEMPLATE.replace("{}", &day),
     )?;
 
-    append_file("./src/solutions.rs", &format!("pub mod {};\n", day))?;
+    append_file("./src/solutions.rs", &format!("pub mod {day};\n"))?;
 
     Ok(())
 }

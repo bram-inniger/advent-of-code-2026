@@ -13,7 +13,7 @@ fn solve(map: &str, rotate: bool) -> usize {
     map.pairs()
         .iter()
         .filter(|(top_left, top_right)| rotate || top_left.y == top_right.y)
-        .filter(|(top_left, top_right)| map.forms_square(top_left, top_right))
+        .filter(|(top_left, top_right)| map.forms_square(*top_left, *top_right))
         .count()
 }
 
@@ -35,7 +35,7 @@ impl Map {
             .collect()
     }
 
-    fn forms_square(&self, top_left: &Coordinate, top_right: &Coordinate) -> bool {
+    fn forms_square(&self, top_left: Coordinate, top_right: Coordinate) -> bool {
         let dx = top_right.x - top_left.x;
         let dy = top_right.y - top_left.y;
 
