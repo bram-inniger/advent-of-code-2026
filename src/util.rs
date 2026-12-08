@@ -20,6 +20,23 @@ pub const fn gcd(a: u64, b: u64) -> u64 {
     pair.0
 }
 
+// Integer sqrt based on Newton's method
+pub const fn isqrt(n: u64) -> u64 {
+    if n == 0 {
+        return 0;
+    }
+
+    let mut x = n;
+    let mut y = x.div_ceil(2);
+
+    while y < x {
+        x = y;
+        y = u64::midpoint(x, n / x);
+    }
+
+    x
+}
+
 #[derive(Debug, Copy, Clone, Ord, PartialOrd, Eq, PartialEq, Hash, Default)]
 pub struct Coordinate {
     pub x: i32,
