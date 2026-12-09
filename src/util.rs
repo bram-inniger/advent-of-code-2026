@@ -1,5 +1,7 @@
 #![allow(dead_code)]
 
+use rustc_hash::FxHashMap;
+
 pub mod a_star;
 pub mod circular_list;
 pub mod union_find;
@@ -41,4 +43,49 @@ pub const fn isqrt(n: u64) -> u64 {
 pub struct Coordinate {
     pub x: i32,
     pub y: i32,
+}
+
+impl Coordinate {
+    pub fn neighbours(self) -> FxHashMap<Direction, Self> {
+        [
+            (
+                Direction::Above,
+                Self {
+                    x: self.x,
+                    y: self.y - 1,
+                },
+            ),
+            (
+                Direction::Right,
+                Self {
+                    x: self.x + 1,
+                    y: self.y,
+                },
+            ),
+            (
+                Direction::Below,
+                Self {
+                    x: self.x,
+                    y: self.y + 1,
+                },
+            ),
+            (
+                Direction::Left,
+                Self {
+                    x: self.x - 1,
+                    y: self.y,
+                },
+            ),
+        ]
+        .into_iter()
+        .collect()
+    }
+}
+
+#[derive(Debug, Copy, Clone, Ord, PartialOrd, Eq, PartialEq, Hash)]
+pub enum Direction {
+    Above,
+    Right,
+    Below,
+    Left,
 }
