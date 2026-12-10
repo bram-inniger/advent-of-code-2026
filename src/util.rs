@@ -47,40 +47,40 @@ pub struct Coordinate {
 
 impl Coordinate {
     pub fn neighbours(self) -> FxHashMap<Direction, Self> {
-        [
-            (
-                Direction::Above,
-                Self {
-                    x: self.x,
-                    y: self.y - 1,
-                },
-            ),
-            (
-                Direction::Right,
-                Self {
-                    x: self.x + 1,
-                    y: self.y,
-                },
-            ),
-            (
-                Direction::Below,
-                Self {
-                    x: self.x,
-                    y: self.y + 1,
-                },
-            ),
-            (
-                Direction::Left,
-                Self {
-                    x: self.x - 1,
-                    y: self.y,
-                },
-            ),
-        ]
-        .into_iter()
-        .collect()
+        DIRECTIONS
+            .into_iter()
+            .map(|direction| (direction, self.neighbour(direction)))
+            .collect()
+    }
+
+    pub const fn neighbour(self, direction: Direction) -> Self {
+        match direction {
+            Direction::Above => Self {
+                x: self.x,
+                y: self.y - 1,
+            },
+            Direction::Right => Self {
+                x: self.x + 1,
+                y: self.y,
+            },
+            Direction::Below => Self {
+                x: self.x,
+                y: self.y + 1,
+            },
+            Direction::Left => Self {
+                x: self.x - 1,
+                y: self.y,
+            },
+        }
     }
 }
+
+pub const DIRECTIONS: [Direction; 4] = [
+    Direction::Above,
+    Direction::Right,
+    Direction::Below,
+    Direction::Left,
+];
 
 #[derive(Debug, Copy, Clone, Ord, PartialOrd, Eq, PartialEq, Hash)]
 pub enum Direction {
