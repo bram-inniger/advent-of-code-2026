@@ -73,7 +73,8 @@ impl Grid {
 
     fn arrange(links: &FxHashMap<u32, FxHashSet<u32>>) -> Self {
         let dim = links.len().isqrt();
-        assert!(dim * dim == links.len(), 
+        assert!(
+            dim * dim == links.len(),
             "Expecting a square grid, but len is {} and dim is {}",
             links.len(),
             dim
@@ -113,7 +114,11 @@ impl Grid {
                     .iter()
                     .filter(|neighbour| seen.contains(neighbour).not())
                     .collect_vec();
-                assert!(neighbours.len() == 1, "Expected exactly 1 neighbour but got {}", neighbours.len());
+                assert!(
+                    neighbours.len() == 1,
+                    "Expected exactly 1 neighbour but got {}",
+                    neighbours.len()
+                );
                 let neighbour = *neighbours[0];
                 lights[y + 1][x] = neighbour;
                 seen.insert(neighbour);
@@ -124,9 +129,7 @@ impl Grid {
     }
 
     fn position(origin: u32, links: &FxHashMap<u32, FxHashSet<u32>>) -> Position {
-        let neighbour_count = links
-            .get(&origin)
-            .map_or(0, std::collections::HashSet::len);
+        let neighbour_count = links.get(&origin).map_or(0, std::collections::HashSet::len);
         match neighbour_count {
             0 => Position::OutOfBounds,
             2 => Position::Corner,

@@ -89,3 +89,14 @@ pub enum Direction {
     Below,
     Left,
 }
+
+impl Direction {
+    pub const fn opposite(self) -> Self {
+        match self {
+            Self::Above => Self::Below,
+            Self::Right => Self::Left,
+            Self::Below => Self::Above,
+            Self::Left => Self::Right,
+        }
+    }
+}

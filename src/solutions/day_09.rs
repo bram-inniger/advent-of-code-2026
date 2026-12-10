@@ -1,11 +1,18 @@
-use crate::util::{Coordinate, Direction};
+use crate::util::union_find::UnionFind;
+use crate::util::{Coordinate, DIRECTIONS, Direction};
 use itertools::Itertools;
 use rustc_hash::FxHashMap;
 use std::fmt;
 
 pub fn solve_1(board: &str) -> u64 {
     let mut board = Board::from(board);
-    board.deduce_traces();
+    board.deduce_traces(false);
+    board.microseconds()
+}
+
+pub fn solve_2(board: &str) -> u64 {
+    let mut board = Board::from(board);
+    board.deduce_traces(true);
     board.microseconds()
 }
 
@@ -17,80 +24,94 @@ struct Board {
 }
 
 impl Board {
-    fn deduce_traces(&mut self) {
-        let coords = self.tiles.iter().map(|(&c, _)| c).collect_vec();
-        let mut done = false;
+    fn deduce_traces(&mut self, single_loop: bool) {
+        let coords = self.tiles.keys().copied().collect_vec();
+        let mut uf = TraceUnionFind::new(self);
+        for (coord, tile) in &self.tiles {
+            uf.connect_neighbours(*coord, *tile);
+        }
 
+        let mut done = false;
         while !done {
             done = true;
 
             for &coord in &coords {
-                let tile = self.tiles[&coord];
-                if tile != Tile::Damaged {
+                if self.tiles[&coord] != Tile::Damaged {
                     continue;
                 }
 
-                let neighbours = coord
-                    .neighbours()
-                    .into_iter()
-                    .map(|(direction, neighbour)| {
-                        (
-                            direction,
-                            *self.tiles.get(&neighbour).unwrap_or(&Tile::OutOfBounds),
-                        )
-                    })
-                    .collect::<FxHashMap<_, _>>();
-
-                let is_vertical = (neighbours[&Direction::Above].connects_to(Direction::Below)
-                    && neighbours[&Direction::Below].connects_to(Direction::Above))
-                    || (neighbours[&Direction::Right].cannot_connect_to(Direction::Left)
-                        && neighbours[&Direction::Left].cannot_connect_to(Direction::Right));
-                let is_horizontal = (neighbours[&Direction::Right].connects_to(Direction::Left)
-                    && neighbours[&Direction::Left].connects_to(Direction::Right))
-                    || (neighbours[&Direction::Above].cannot_connect_to(Direction::Below)
-                        && neighbours[&Direction::Below].cannot_connect_to(Direction::Above));
-                let is_corner_above_right = (neighbours[&Direction::Above]
-                    .connects_to(Direction::Below)
-                    && neighbours[&Direction::Right].connects_to(Direction::Left))
-                    || (neighbours[&Direction::Below].cannot_connect_to(Direction::Above)
-                        && neighbours[&Direction::Left].cannot_connect_to(Direction::Right));
-                let is_corner_above_left = (neighbours[&Direction::Above]
-                    .connects_to(Direction::Below)
-                    && neighbours[&Direction::Left].connects_to(Direction::Right))
-                    || (neighbours[&Direction::Below].cannot_connect_to(Direction::Above)
-                        && neighbours[&Direction::Right].cannot_connect_to(Direction::Left));
-                let is_corner_below_right = (neighbours[&Direction::Below]
-                    .connects_to(Direction::Above)
-                    && neighbours[&Direction::Right].connects_to(Direction::Left))
-                    || (neighbours[&Direction::Above].cannot_connect_to(Direction::Below)
-                        && neighbours[&Direction::Left].cannot_connect_to(Direction::Right));
-                let is_corner_below_left = (neighbours[&Direction::Below]
-                    .connects_to(Direction::Above)
-                    && neighbours[&Direction::Left].connects_to(Direction::Right))
-                    || (neighbours[&Direction::Above].cannot_connect_to(Direction::Below)
-                        && neighbours[&Direction::Right].cannot_connect_to(Direction::Left));
-
-                let found_tile = if is_horizontal {
-                    Tile::Horizontal
-                } else if is_vertical {
-                    Tile::Vertical
-                } else if is_corner_above_right {
-                    Tile::CornerAboveRight
-                } else if is_corner_above_left {
-                    Tile::CornerAboveLeft
-                } else if is_corner_below_right {
-                    Tile::CornerBelowRight
-                } else if is_corner_below_left {
-                    Tile::CornerBelowLeft
-                } else {
-                    Tile::Damaged
-                };
-                self.tiles.insert(coord, found_tile);
-
-                if found_tile != tile {
+                if let Some(tile) = self.deduce_single_trace(coord, single_loop, &mut uf) {
                     done = false;
+                    self.tiles.insert(coord, tile);
+                    uf.connect_neighbours(coord, tile);
                 }
             }
+        }
+    }
+
+    fn deduce_single_trace(
+        &self,
+        coord: Coordinate,
+        single_loop: bool,
+        uf: &mut TraceUnionFind,
+    ) -> Option<Tile> {
+        let connectivity = |towards: Direction| {
+            let tile = *self
+                .tiles
+                .get(&coord.neighbour(towards))
+                .unwrap_or(&Tile::OutOfBounds);
+
+            (
+                tile.connects_to(towards.opposite()),
+                tile.cannot_connect_to(towards.opposite()),
+            )
+        };
+
+        let (connects_above, cannot_connect_above) = connectivity(Direction::Above);
+        let (connects_below, cannot_connect_below) = connectivity(Direction::Below);
+        let (connects_left, cannot_connect_left) = connectivity(Direction::Left);
+        let (connects_right, cannot_connect_right) = connectivity(Direction::Right);
+
+        let joined_above = single_loop && uf.is_joined(coord, Direction::Above, &self.tiles);
+        let joined_below = single_loop && uf.is_joined(coord, Direction::Below, &self.tiles);
+        let joined_left = single_loop && uf.is_joined(coord, Direction::Left, &self.tiles);
+        let joined_right = single_loop && uf.is_joined(coord, Direction::Right, &self.tiles);
+
+        let excluded_above = cannot_connect_above || joined_above;
+        let excluded_below = cannot_connect_below || joined_below;
+        let excluded_left = cannot_connect_left || joined_left;
+        let excluded_right = cannot_connect_right || joined_right;
+
+        let is_vertical = (connects_above && connects_below)
+            || (!cannot_connect_above && !cannot_connect_below && excluded_left && excluded_right);
+        let is_horizontal = (connects_left && connects_right)
+            || (!cannot_connect_left && !cannot_connect_right && excluded_above && excluded_below);
+        let is_corner_below_right = (connects_below && connects_right)
+            || (!cannot_connect_below && !cannot_connect_right && excluded_above && excluded_left);
+        let is_corner_below_left = (connects_below && connects_left)
+            || (!cannot_connect_below && !cannot_connect_left && excluded_above && excluded_right);
+        let is_corner_above_right = (connects_above && connects_right)
+            || (!cannot_connect_above && !cannot_connect_right && excluded_below && excluded_left);
+        let is_corner_above_left = (connects_above && connects_left)
+            || (!cannot_connect_above && !cannot_connect_left && excluded_below && excluded_right);
+
+        let candidates = [
+            (is_vertical, Tile::Vertical),
+            (is_horizontal, Tile::Horizontal),
+            (is_corner_below_right, Tile::CornerBelowRight),
+            (is_corner_below_left, Tile::CornerBelowLeft),
+            (is_corner_above_right, Tile::CornerAboveRight),
+            (is_corner_above_left, Tile::CornerAboveLeft),
+        ]
+        .iter()
+        .filter(|&&(is_trace, _)| is_trace)
+        .map(|&(_, tile)| tile)
+        .collect_vec();
+
+        if let [single_found] = candidates[..] {
+            Some(single_found)
+        } else {
+            None
         }
     }
 
@@ -219,6 +240,7 @@ impl Tile {
         }
     }
 
+    //noinspection DuplicatedCode
     const fn cannot_connect_to(self, direction: Direction) -> bool {
         match direction {
             Direction::Above => match self {
@@ -300,6 +322,48 @@ impl fmt::Display for Tile {
     }
 }
 
+struct TraceUnionFind {
+    uf: UnionFind,
+    indices: FxHashMap<Coordinate, usize>,
+}
+
+impl TraceUnionFind {
+    fn new(board: &Board) -> Self {
+        let uf = UnionFind::new(board.tiles.len());
+        let indices = board
+            .tiles
+            .keys()
+            .enumerate()
+            .map(|(idx, &coord)| (coord, idx))
+            .collect();
+
+        Self { uf, indices }
+    }
+
+    fn connect_neighbours(&mut self, coord: Coordinate, tile: Tile) {
+        for direction in DIRECTIONS {
+            let neighbour = coord.neighbour(direction);
+            if tile.connects_to(direction)
+                && let Some(&neighbour_idx) = self.indices.get(&neighbour)
+            {
+                self.uf.union(self.indices[&coord], neighbour_idx);
+            }
+        }
+    }
+
+    fn is_joined(
+        &mut self,
+        coord: Coordinate,
+        direction: Direction,
+        tiles: &FxHashMap<Coordinate, Tile>,
+    ) -> bool {
+        let neighbour = coord.neighbour(direction);
+
+        tiles.get(&neighbour) == Some(&Tile::Damaged)
+            && self.uf.find(self.indices[&neighbour]) == self.uf.find(self.indices[&coord])
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use indoc::indoc;
@@ -336,5 +400,39 @@ mod tests {
         let input = include_str!("../../inputs/day_09.txt").trim();
 
         assert_eq!(7_906_715_229, solve_1(input));
+    }
+
+    #[test]
+    fn day_09_part_02_sample() {
+        let sample_1 = indoc! {"
+            ...#..
+            ......
+            F...F.
+            L..7..
+            ......
+            ...#..
+        "};
+        let sample_2 = indoc! {"
+            ..........
+            .|.F..|...
+            ..|....-..
+            ...L.F-..J
+            L...#...-.
+            .....-...|
+            ..7#L..|..
+            |.........
+            ..||..-.-.
+            ..........
+        "};
+
+        assert_eq!(662_985, solve_2(sample_1));
+        assert_eq!(2_663_193, solve_2(sample_2));
+    }
+
+    #[test]
+    fn day_09_part_02_solution() {
+        let input = include_str!("../../inputs/day_09.txt").trim();
+
+        assert_eq!(8_701_865_606, solve_2(input));
     }
 }
