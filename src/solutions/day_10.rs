@@ -5,18 +5,18 @@ use rustc_hash::FxHashMap;
 use std::collections::VecDeque;
 
 pub fn solve_1(regions: &str) -> u64 {
-    regions
-        .split("\n\n")
-        .map(Region::from)
-        .map(|region| region.fewest_instructions())
-        .product()
+    solve(regions, |region| region.fewest_instructions())
 }
 
 pub fn solve_2(regions: &str) -> u64 {
+    solve(regions, |region| region.fewest_instructions_broadcast())
+}
+
+fn solve(regions: &str, scoring: fn(Region) -> u64) -> u64 {
     regions
         .split("\n\n")
         .map(Region::from)
-        .map(|region| region.fewest_instructions_broadcast())
+        .map(scoring)
         .product()
 }
 
