@@ -107,6 +107,7 @@ impl Board {
 }
 
 impl From<&str> for Board {
+    //noinspection DuplicatedCode
     fn from(board: &str) -> Self {
         let lines = board.lines().collect_vec();
 
