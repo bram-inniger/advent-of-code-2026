@@ -4,6 +4,7 @@ use rustc_hash::FxHashMap;
 
 pub mod a_star;
 pub mod circular_list;
+pub mod interval;
 pub mod union_find;
 
 pub const BASE_10: u32 = 10;
