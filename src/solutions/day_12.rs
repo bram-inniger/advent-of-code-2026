@@ -138,8 +138,8 @@ impl Room {
         room_distances: &FxHashMap<char, [[Option<u64>; 4]; 4]>,
     ) -> [[Option<u64>; 4]; 4] {
         let context = ExpandContext {
-            recursive: self.recursive.clone(),
-            room_distances: room_distances.clone(),
+            recursive: &self.recursive,
+            room_distances,
         };
         let doorways = DIRECTIONS.map(|direction| GraphNode {
             coordinate: direction.center(self.recursive.len()),
@@ -165,15 +165,15 @@ struct GraphNode {
     direction: Direction,
 }
 
-struct ExpandContext {
-    recursive: Vec<Vec<char>>,
-    room_distances: FxHashMap<char, [[Option<u64>; 4]; 4]>,
+struct ExpandContext<'a> {
+    recursive: &'a [Vec<char>],
+    room_distances: &'a FxHashMap<char, [[Option<u64>; 4]; 4]>,
 }
 
 impl Graphable for GraphNode {
-    type Context = ExpandContext;
+    type Context<'a> = ExpandContext<'a>;
 
-    fn neighbors(&self, context: &Self::Context) -> Vec<(Self, u64)> {
+    fn neighbors(&self, context: &Self::Context<'_>) -> Vec<(Self, u64)> {
         let room_name = context.recursive[self.coordinate.y][self.coordinate.x];
         let mut neighbours = Vec::default();
 
@@ -209,7 +209,7 @@ impl Graphable for GraphNode {
     }
 
     // A heuristic of 0 devolves A* into Dijkstra
-    fn heuristic(&self, _: &Self, _: &Self::Context) -> u64 {
+    fn heuristic(&self, _: &Self, _: &Self::Context<'_>) -> u64 {
         0
     }
 }

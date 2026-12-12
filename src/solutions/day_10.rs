@@ -162,9 +162,9 @@ pub struct BroadcastContext {
 }
 
 impl Graphable for Vec<Coordinate> {
-    type Context = BroadcastContext;
+    type Context<'a> = BroadcastContext;
 
-    fn neighbors(&self, context: &Self::Context) -> Vec<(Self, u64)> {
+    fn neighbors(&self, context: &Self::Context<'_>) -> Vec<(Self, u64)> {
         DIRECTIONS
             .into_iter()
             .map(|direction| {
@@ -186,7 +186,7 @@ impl Graphable for Vec<Coordinate> {
             .collect()
     }
 
-    fn heuristic(&self, _: &Self, context: &Self::Context) -> u64 {
+    fn heuristic(&self, _: &Self, context: &Self::Context<'_>) -> u64 {
         self.iter()
             .map(|robot| u64::from(context.precomputed_distances[robot]))
             .max()
