@@ -57,7 +57,7 @@ impl Region {
         };
 
         a_star(sorted_robots, &sorted_shelters, &context)
-            .map(|(_, instructions)| u64::from(instructions))
+            .map(|(_, instructions)| instructions)
             .expect("the robots to reach their shelters")
     }
 
@@ -164,7 +164,7 @@ pub struct BroadcastContext {
 impl Graphable for Vec<Coordinate> {
     type Context = BroadcastContext;
 
-    fn neighbors(&self, context: &Self::Context) -> Vec<(Self, u32)> {
+    fn neighbors(&self, context: &Self::Context) -> Vec<(Self, u64)> {
         DIRECTIONS
             .into_iter()
             .map(|direction| {
@@ -186,9 +186,9 @@ impl Graphable for Vec<Coordinate> {
             .collect()
     }
 
-    fn heuristic(&self, _: &Self, context: &Self::Context) -> u32 {
+    fn heuristic(&self, _: &Self, context: &Self::Context) -> u64 {
         self.iter()
-            .map(|robot| context.precomputed_distances[robot])
+            .map(|robot| u64::from(context.precomputed_distances[robot]))
             .max()
             .unwrap_or_default()
     }

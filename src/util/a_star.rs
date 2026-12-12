@@ -6,19 +6,19 @@ use std::hash::Hash;
 pub trait Graphable: Clone + Eq + Hash {
     type Context;
 
-    fn neighbors(&self, context: &Self::Context) -> Vec<(Self, u32)>;
+    fn neighbors(&self, context: &Self::Context) -> Vec<(Self, u64)>;
 
-    fn heuristic(&self, target: &Self, context: &Self::Context) -> u32;
+    fn heuristic(&self, target: &Self, context: &Self::Context) -> u64;
 
     fn is_target(&self, target: &Self) -> bool {
         self == target
     }
 }
 
-pub fn a_star<T: Graphable>(start: T, target: &T, context: &T::Context) -> Option<(Vec<T>, u32)> {
+pub fn a_star<T: Graphable>(start: T, target: &T, context: &T::Context) -> Option<(Vec<T>, u64)> {
     let mut open_set = BinaryHeap::new();
     let mut came_from: FxHashMap<T, T> = FxHashMap::default();
-    let mut g_scores: FxHashMap<T, u32> = FxHashMap::default();
+    let mut g_scores: FxHashMap<T, u64> = FxHashMap::default();
     let mut visited: FxHashSet<T> = FxHashSet::default();
 
     let h_score = start.heuristic(target, context);
@@ -80,8 +80,8 @@ pub fn a_star<T: Graphable>(start: T, target: &T, context: &T::Context) -> Optio
 #[derive(Clone)]
 struct Node<T> {
     state: T,
-    g_score: u32,
-    f_score: u32,
+    g_score: u64,
+    f_score: u64,
 }
 
 impl<T> Ord for Node<T> {
