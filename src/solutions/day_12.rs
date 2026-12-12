@@ -27,6 +27,10 @@ pub fn solve_1(rooms: &str) -> u64 {
     distances[&'T'][Direction::West.idx()][Direction::East.idx()].expect("a path to exist")
 }
 
+pub const fn solve_2() {
+    // Deliver the supplier
+}
+
 #[derive(Debug, Copy, Clone, Ord, PartialOrd, Eq, PartialEq, Hash)]
 struct Coordinate {
     x: usize,
@@ -359,5 +363,15 @@ mod tests {
         let input = include_str!("../../inputs/day_12.txt").trim();
 
         assert_eq!(917_387_126_952_128, solve_1(input));
+    }
+
+    #[test]
+    fn day_12_part_02_sample() {
+        solve_2();
+    }
+
+    #[test]
+    fn day_12_part_02_solution() {
+        solve_2();
     }
 }
