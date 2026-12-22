@@ -11,11 +11,18 @@ pub fn solve_2(program: &str) -> usize {
 }
 
 static ORDERING: LazyLock<HashMap<WayPoint, usize>> = LazyLock::new(|| {
-    [WayPoint::O, WayPoint::Y, WayPoint::G, WayPoint::B, WayPoint::V, WayPoint::R]
-        .into_iter()
-        .enumerate()
-        .map(|(a, b)| (b, a))
-        .collect()
+    [
+        WayPoint::O,
+        WayPoint::Y,
+        WayPoint::G,
+        WayPoint::B,
+        WayPoint::V,
+        WayPoint::R,
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(a, b)| (b, a))
+    .collect()
 });
 
 fn solve(program: &str, sorted: bool) -> usize {

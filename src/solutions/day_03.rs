@@ -1,3 +1,4 @@
+use crate::util::Coordinate;
 use rustc_hash::FxHashSet;
 
 pub fn solve_1(map: &str) -> usize {
@@ -23,14 +24,12 @@ struct Map {
 
 impl Map {
     fn pairs(&self) -> impl Iterator<Item = (Coordinate, Coordinate)> {
-        self.trees
-            .iter()
-            .flat_map(|&top_left| {
-                self.trees
-                    .iter()
-                    .filter(move |&top_right| top_left.y <= top_right.y && top_left.x < top_right.x)
-                    .map(move |&top_right| (top_left, top_right))
-            })
+        self.trees.iter().flat_map(|&top_left| {
+            self.trees
+                .iter()
+                .filter(move |&top_right| top_left.y <= top_right.y && top_left.x < top_right.x)
+                .map(move |&top_right| (top_left, top_right))
+        })
     }
 
     fn forms_square(&self, top_left: Coordinate, top_right: Coordinate) -> bool {
@@ -71,12 +70,6 @@ impl From<&str> for Map {
             .collect();
         Self { trees }
     }
-}
-
-#[derive(Debug, Copy, Clone, Ord, PartialOrd, Eq, PartialEq, Hash, Default)]
-struct Coordinate {
-    x: i32,
-    y: i32,
 }
 
 #[cfg(test)]

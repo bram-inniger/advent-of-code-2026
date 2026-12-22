@@ -6,10 +6,7 @@ use std::collections::VecDeque;
 use std::sync::LazyLock;
 
 pub fn solve_1(rooms: &str) -> u64 {
-    let rooms = rooms
-        .split("\n\n\n")
-        .map(Room::from)
-        .collect_vec();
+    let rooms = rooms.split("\n\n\n").map(Room::from).collect_vec();
 
     let mut distances = rooms
         .iter()

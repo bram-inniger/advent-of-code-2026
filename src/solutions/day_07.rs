@@ -141,13 +141,11 @@ impl From<&str> for Instruction {
                     from: caps["from"].to_owned(),
                 }
             }
-            _ if let Some(caps) = BETWEEN_RE.captures(instruction) => {
-                Self::Between {
-                    location: caps["location"].to_owned(),
-                    between_a: caps["between_a"].to_owned(),
-                    between_b: caps["between_b"].to_owned(),
-                }
-            }
+            _ if let Some(caps) = BETWEEN_RE.captures(instruction) => Self::Between {
+                location: caps["location"].to_owned(),
+                between_a: caps["between_a"].to_owned(),
+                between_b: caps["between_b"].to_owned(),
+            },
             _ => unreachable!(),
         }
     }

@@ -15,14 +15,12 @@ impl Interval {
 pub fn merge(intervals: &[Interval]) -> Vec<Interval> {
     let mut merged = Vec::default();
 
-    if intervals.is_empty() {
-        return vec![];
-    }
-
     let sorted = intervals.iter().copied().sorted().collect_vec();
+    let Some((&(mut current), intervals)) = sorted.split_first() else {
+        return vec![];
+    };
 
-    let mut current = sorted[0];
-    for interval in &sorted[1..] {
+    for interval in intervals {
         if interval.start <= current.end + 1 {
             current.end = current.end.max(interval.end);
         } else {

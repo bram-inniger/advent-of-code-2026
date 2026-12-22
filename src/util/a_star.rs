@@ -15,7 +15,11 @@ pub trait Graphable: Clone + Eq + Hash {
     }
 }
 
-pub fn a_star<T: Graphable>(start: T, target: &T, context: &T::Context<'_>) -> Option<(Vec<T>, u64)> {
+pub fn a_star<T: Graphable>(
+    start: T,
+    target: &T,
+    context: &T::Context<'_>,
+) -> Option<(Vec<T>, u64)> {
     let mut open_set = BinaryHeap::new();
     let mut came_from: FxHashMap<T, T> = FxHashMap::default();
     let mut g_scores: FxHashMap<T, u64> = FxHashMap::default();

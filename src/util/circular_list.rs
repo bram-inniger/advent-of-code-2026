@@ -34,7 +34,6 @@ impl<T> CircularList<T> {
             let node_idx = self.nodes.len();
             self.nodes.push(node);
 
-
             self.nodes[prev_idx].next = node_idx;
             self.nodes[next_idx].prev = node_idx;
 
