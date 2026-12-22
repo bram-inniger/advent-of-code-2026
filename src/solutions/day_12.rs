@@ -9,17 +9,16 @@ pub fn solve_1(rooms: &str) -> u64 {
     let rooms = rooms
         .split("\n\n\n")
         .map(Room::from)
-        .map(|room| (room.name, room))
-        .collect::<FxHashMap<_, _>>();
+        .collect_vec();
 
     let mut distances = rooms
         .iter()
-        .map(|(&name, room)| (name, room.doorway_distances()))
+        .map(|room| (room.name, room.doorway_distances()))
         .collect::<FxHashMap<_, _>>();
 
     for _ in 0..9 {
         distances = rooms
-            .values()
+            .iter()
             .map(|room| (room.name, room.recursive_expand(&distances)))
             .collect();
     }
@@ -124,10 +123,11 @@ impl Room {
             }
 
             visited.insert(coordinate, distance);
-            coordinate
+            let visitable = coordinate
                 .neighbours(size)
                 .filter(|neighbour| open_tiles.contains(neighbour))
-                .for_each(|neighbour| to_visit.push_back((neighbour, distance + 1)));
+                .map(|neighbour| (neighbour, distance + 1));
+            to_visit.extend(visitable);
         }
 
         visited
@@ -219,9 +219,11 @@ static ROOM_NAME_RE: LazyLock<Regex> =
 
 impl From<&str> for Room {
     fn from(room: &str) -> Self {
-        let [name, recursive, mundane] = room.trim().split("\n\n").collect_vec()[..] else {
-            unreachable!();
-        };
+        let [name, recursive, mundane] = room
+            .trim()
+            .split("\n\n")
+            .collect_array::<3>()
+            .expect("a valid room");
 
         let name = ROOM_NAME_RE.captures(name).expect("the regex to match")["name"]
             .parse()

@@ -56,7 +56,7 @@ impl Board {
         uf: &mut TraceUnionFind,
     ) -> Option<Tile> {
         let connectivity = |towards: Direction| {
-            let tile = *self
+            let tile = self
                 .tiles
                 .get(&coord.neighbour(towards))
                 .unwrap_or(&Tile::OutOfBounds);
@@ -95,7 +95,7 @@ impl Board {
         let is_corner_above_left = (connects_above && connects_left)
             || (!cannot_connect_above && !cannot_connect_left && excluded_below && excluded_right);
 
-        let candidates = [
+        [
             (is_vertical, Tile::Vertical),
             (is_horizontal, Tile::Horizontal),
             (is_corner_below_right, Tile::CornerBelowRight),
@@ -106,13 +106,8 @@ impl Board {
         .iter()
         .filter(|&&(is_trace, _)| is_trace)
         .map(|&(_, tile)| tile)
-        .collect_vec();
-
-        if let [single_found] = candidates[..] {
-            Some(single_found)
-        } else {
-            None
-        }
+        .exactly_one()
+        .ok()
     }
 
     fn microseconds(&self) -> u64 {
@@ -359,7 +354,7 @@ impl TraceUnionFind {
     ) -> bool {
         let neighbour = coord.neighbour(direction);
 
-        tiles.get(&neighbour) == Some(&Tile::Damaged)
+        matches!(tiles.get(&neighbour), Some(&Tile::Damaged))
             && self.uf.find(self.indices[&neighbour]) == self.uf.find(self.indices[&coord])
     }
 }

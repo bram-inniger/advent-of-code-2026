@@ -1,5 +1,6 @@
 use itertools::Itertools;
 use std::collections::HashMap;
+use std::sync::LazyLock;
 
 pub fn solve_1(program: &str) -> usize {
     solve(program, false)
@@ -9,14 +10,20 @@ pub fn solve_2(program: &str) -> usize {
     solve(program, true)
 }
 
-fn solve(program: &str, sorted: bool) -> usize {
-    let ordering = WayPoint::ordering();
+static ORDERING: LazyLock<HashMap<WayPoint, usize>> = LazyLock::new(|| {
+    [WayPoint::O, WayPoint::Y, WayPoint::G, WayPoint::B, WayPoint::V, WayPoint::R]
+        .into_iter()
+        .enumerate()
+        .map(|(a, b)| (b, a))
+        .collect()
+});
 
+fn solve(program: &str, sorted: bool) -> usize {
     let program = program.chars().map(WayPoint::from).collect_vec();
     let processed_program = if sorted {
         program
             .into_iter()
-            .sorted_by_key(|waypoint| ordering[waypoint])
+            .sorted_by_key(|waypoint| ORDERING[waypoint])
             .rev()
             .collect()
     } else {
@@ -24,8 +31,8 @@ fn solve(program: &str, sorted: bool) -> usize {
     };
 
     processed_program
-        .iter()
-        .fold(Robot::default(), |r, w| r.move_next(*w, &ordering))
+        .into_iter()
+        .fold(Robot::default(), |r, w| r.move_next(w))
         .distance
 }
 
@@ -38,16 +45,6 @@ enum WayPoint {
     G,
     B,
     V,
-}
-
-impl WayPoint {
-    fn ordering() -> HashMap<Self, usize> {
-        [Self::O, Self::Y, Self::G, Self::B, Self::V, Self::R]
-            .into_iter()
-            .enumerate()
-            .map(|(a, b)| (b, a))
-            .collect()
-    }
 }
 
 impl From<char> for WayPoint {
@@ -71,12 +68,12 @@ struct Robot {
 }
 
 impl Robot {
-    fn move_next(&self, next_way_point: WayPoint, ordering: &HashMap<WayPoint, usize>) -> Self {
+    fn move_next(&self, next_way_point: WayPoint) -> Self {
         let travelled = if self.way_point == next_way_point {
-            ordering.len()
+            ORDERING.len()
         } else {
-            (ordering.len() + ordering[&next_way_point] - ordering[&self.way_point])
-                % ordering.len()
+            (ORDERING.len() + ORDERING[&next_way_point] - ORDERING[&self.way_point])
+                % ORDERING.len()
         };
 
         Self {

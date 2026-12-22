@@ -52,7 +52,7 @@ impl Region {
             .collect_vec();
 
         let context = BroadcastContext {
-            tiles: self.tiles.clone(),
+            tiles: &self.tiles,
             precomputed_distances: self.distances_from(&sorted_shelters),
         };
 
@@ -156,13 +156,13 @@ impl From<char> for Tile {
 }
 
 #[derive(Debug)]
-pub struct BroadcastContext {
-    tiles: FxHashMap<Coordinate, Tile>,
+pub struct BroadcastContext<'a> {
+    tiles: &'a FxHashMap<Coordinate, Tile>,
     precomputed_distances: FxHashMap<Coordinate, u32>,
 }
 
 impl Graphable for Vec<Coordinate> {
-    type Context<'a> = BroadcastContext;
+    type Context<'a> = BroadcastContext<'a>;
 
     fn neighbors(&self, context: &Self::Context<'_>) -> Vec<(Self, u64)> {
         DIRECTIONS

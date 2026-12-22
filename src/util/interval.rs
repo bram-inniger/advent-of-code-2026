@@ -1,5 +1,4 @@
 use itertools::Itertools;
-use std::cmp::max;
 
 #[derive(Debug, Copy, Clone, Ord, PartialOrd, Eq, PartialEq, Hash)]
 pub struct Interval {
@@ -25,7 +24,7 @@ pub fn merge(intervals: &[Interval]) -> Vec<Interval> {
     let mut current = sorted[0];
     for interval in &sorted[1..] {
         if interval.start <= current.end + 1 {
-            current.end = max(current.end, interval.end);
+            current.end = current.end.max(interval.end);
         } else {
             merged.push(current);
             current = *interval;

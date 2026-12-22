@@ -31,9 +31,9 @@ impl<T> CircularList<T> {
                 prev: prev_idx,
                 next: next_idx,
             };
+            let node_idx = self.nodes.len();
             self.nodes.push(node);
 
-            let node_idx = self.nodes.len() - 1;
 
             self.nodes[prev_idx].next = node_idx;
             self.nodes[next_idx].prev = node_idx;
@@ -90,11 +90,7 @@ impl<T: Clone> CircularList<T> {
 
             // If cursor and the next index are the same,
             // it means this is the last element in the list that we remove
-            self.cursor = if cursor == next_idx {
-                None
-            } else {
-                Some(next_idx)
-            };
+            self.cursor = (cursor == next_idx).then_some(next_idx);
 
             value
         } else {

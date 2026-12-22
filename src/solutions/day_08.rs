@@ -1,4 +1,3 @@
-use crate::util::isqrt;
 use itertools::Itertools;
 use regex::Regex;
 use std::sync::LazyLock;
@@ -37,7 +36,7 @@ impl Password {
         // Keep working backwards from the current idx to the idx of the char that mapped to it
         while idx >= self.seed_len {
             // Find the step N that generated the char at this idx, rounding up
-            let n = (isqrt(8 * (idx - self.seed_len + 1) + 1) - 1) / 2;
+            let n = (u64::isqrt(8 * (idx - self.seed_len + 1) + 1) - 1) / 2;
             let n = if n * (n + 1) / 2 < (idx - self.seed_len + 1) {
                 n + 1
             } else {
@@ -76,7 +75,7 @@ impl From<&str> for Password {
             .expect("the regex to match");
 
         let seed = caps["seed"].chars().collect_vec();
-        let seed_len: u64 = u64::try_from(seed.len()).expect("the seed length to fit in u46");
+        let seed_len = u64::try_from(seed.len()).expect("the seed length to fit in u64");
         Self {
             seed,
             seed_len,

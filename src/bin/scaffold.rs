@@ -1,11 +1,11 @@
+use chrono::{Datelike, Local};
+use indoc::indoc;
+use std::env;
 use std::error::Error;
 use std::fs::File;
 use std::io::Write;
 use std::ops::Not;
-use std::{env, process};
-
-use chrono::{Datelike, Local};
-use indoc::indoc;
+use std::process::ExitCode;
 
 /// Binary to scaffold code for a new Advent of Code day.
 ///
@@ -30,17 +30,22 @@ use indoc::indoc;
 /// Optionally an environment variable `OVERWRITE` can be set,
 /// this will overwrite contents of existing files,
 /// normally existing files would throw an error.
-fn main() {
+fn main() -> ExitCode {
     let args: Vec<String> = env::args().collect();
 
-    let config = Config::build(&args).unwrap_or_else(|err| {
-        eprintln!("Problem parsing arguments: {err}");
-        process::exit(1);
-    });
+    let config = match Config::build(&args) {
+        Ok(config) => config,
+        Err(err) => {
+            eprintln!("Problem parsing arguments: {err}");
+            return ExitCode::FAILURE;
+        }
+    };
 
     if let Err(e) = run(&config) {
         eprintln!("Application error: {e}");
-        process::exit(1);
+        ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
     }
 }
 

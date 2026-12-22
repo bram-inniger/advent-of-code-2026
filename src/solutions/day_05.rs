@@ -22,16 +22,16 @@ fn solve(buttons: &str, check_display: bool, check_presses: bool) -> u32 {
     to_visit.push_back((0, 0));
 
     while let Some((display, nr_presses)) = to_visit.pop_front() {
-        if seen.contains(&display) || (check_presses && nr_presses > MAX_PRESSES) {
+        if (check_presses && nr_presses > MAX_PRESSES) || !seen.insert(display) {
             continue;
         }
 
-        seen.insert(display);
-        buttons
+        let visitable = buttons
             .iter()
             .map(|button| button.press(display))
             .filter(|&new_display| !check_display || new_display <= MAX_DISPLAY)
-            .for_each(|new_display| to_visit.push_back((new_display, nr_presses + 1)));
+            .map(|new_display| (new_display, nr_presses + 1));
+        to_visit.extend(visitable);
     }
 
     seen.iter().sum()
@@ -96,28 +96,21 @@ static REPLACE_RE: LazyLock<Regex> = LazyLock::new(|| {
 impl From<&str> for Button {
     fn from(button: &str) -> Self {
         match button {
-            _ if APPEND_RE.is_match(button) => {
-                let digit_a = APPEND_RE.captures(button).expect("the regex matches")["digit_a"]
-                    .parse::<u32>()
-                    .expect("a valid integer");
+            _ if let Some(caps) = APPEND_RE.captures(button) => {
+                let digit_a = caps["digit_a"].parse::<u32>().expect("a valid integer");
                 Self::Append(digit_a)
             }
-            _ if MULTIPLY_RE.is_match(button) => {
-                let digit_a = MULTIPLY_RE.captures(button).expect("the regex matches")["digit_a"]
-                    .parse::<u32>()
-                    .expect("a valid integer");
+            _ if let Some(caps) = MULTIPLY_RE.captures(button) => {
+                let digit_a = caps["digit_a"].parse::<u32>().expect("a valid integer");
                 Self::Multiply(digit_a)
             }
-            _ if DIVIDE_RE.is_match(button) => {
-                let digit_a = DIVIDE_RE.captures(button).expect("the regex matches")["digit_a"]
-                    .parse::<u32>()
-                    .expect("a valid integer");
+            _ if let Some(caps) = DIVIDE_RE.captures(button) => {
+                let digit_a = caps["digit_a"].parse::<u32>().expect("a valid integer");
                 Self::Divide(digit_a)
             }
-            _ if REPLACE_RE.is_match(button) => {
-                let captures = REPLACE_RE.captures(button).expect("the regex matches");
-                let digit_a = captures["digit_a"].to_string();
-                let digit_b = captures["digit_b"].to_string();
+            _ if let Some(caps) = REPLACE_RE.captures(button) => {
+                let digit_a = caps["digit_a"].to_string();
+                let digit_b = caps["digit_b"].to_string();
                 Self::Replace(digit_a, digit_b)
             }
             "[oct]" => Self::Octal,

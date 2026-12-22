@@ -1,5 +1,4 @@
 use crate::util::Coordinate;
-use itertools::Itertools;
 use regex::Regex;
 use rustc_hash::FxHashMap;
 use std::sync::LazyLock;
@@ -15,11 +14,11 @@ pub fn solve_2(instructions: &str) -> Coordinate {
 }
 
 fn solve(instructions: &str, location: &str) -> Coordinate {
-    let instructions = instructions.lines().map(Instruction::from).collect_vec();
+    let instructions = instructions.lines().map(Instruction::from);
     let solver = Solver::new();
     let mut variables = FxHashMap::default();
 
-    for instruction in &instructions {
+    for instruction in instructions {
         instruction.add_constraint(&solver, &mut variables);
     }
 
@@ -125,10 +124,7 @@ static BETWEEN_RE: LazyLock<Regex> = LazyLock::new(|| {
 impl From<&str> for Instruction {
     fn from(instruction: &str) -> Self {
         match instruction {
-            _ if ABSOLUTE_RE.is_match(instruction) => {
-                let caps = ABSOLUTE_RE
-                    .captures(instruction)
-                    .expect("the regex matches");
+            _ if let Some(caps) = ABSOLUTE_RE.captures(instruction) => {
                 let x = Real::from_rational(caps["x"].parse().expect("a valid integer"), 1);
                 let y = Real::from_rational(caps["y"].parse().expect("a valid integer"), 1);
                 Self::Absolute {
@@ -136,10 +132,7 @@ impl From<&str> for Instruction {
                     coordinate: Z3Coordinate { x, y },
                 }
             }
-            _ if RELATIVE_RE.is_match(instruction) => {
-                let caps = RELATIVE_RE
-                    .captures(instruction)
-                    .expect("the regex matches");
+            _ if let Some(caps) = RELATIVE_RE.captures(instruction) => {
                 let x = Real::from_rational(caps["x"].parse().expect("a valid integer"), 1);
                 let y = Real::from_rational(caps["y"].parse().expect("a valid integer"), 1);
                 Self::Relative {
@@ -148,8 +141,7 @@ impl From<&str> for Instruction {
                     from: caps["from"].to_owned(),
                 }
             }
-            _ if BETWEEN_RE.is_match(instruction) => {
-                let caps = BETWEEN_RE.captures(instruction).expect("the regex matches");
+            _ if let Some(caps) = BETWEEN_RE.captures(instruction) => {
                 Self::Between {
                     location: caps["location"].to_owned(),
                     between_a: caps["between_a"].to_owned(),

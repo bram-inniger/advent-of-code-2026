@@ -11,7 +11,6 @@ pub fn solve_2(map: &str) -> usize {
 fn solve(map: &str, rotate: bool) -> usize {
     let map = Map::from(map);
     map.pairs()
-        .iter()
         .filter(|(top_left, top_right)| rotate || top_left.y == top_right.y)
         .filter(|(top_left, top_right)| map.forms_square(*top_left, *top_right))
         .count()
@@ -23,7 +22,7 @@ struct Map {
 }
 
 impl Map {
-    fn pairs(&self) -> Vec<(Coordinate, Coordinate)> {
+    fn pairs(&self) -> impl Iterator<Item = (Coordinate, Coordinate)> {
         self.trees
             .iter()
             .flat_map(|&top_left| {
@@ -32,7 +31,6 @@ impl Map {
                     .filter(move |&top_right| top_left.y <= top_right.y && top_left.x < top_right.x)
                     .map(move |&top_right| (top_left, top_right))
             })
-            .collect()
     }
 
     fn forms_square(&self, top_left: Coordinate, top_right: Coordinate) -> bool {

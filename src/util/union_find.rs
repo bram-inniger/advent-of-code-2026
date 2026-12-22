@@ -53,7 +53,7 @@ impl UnionFind {
             .sorted_by_key(|&(root, _)| root)
             .chunk_by(|&(root, _)| root)
             .into_iter()
-            .map(|(_, set)| set.into_iter().map(move |(_, idx)| idx).collect())
+            .map(|(_, set)| set.into_iter().map(|(_, idx)| idx).collect())
             .collect()
     }
 }

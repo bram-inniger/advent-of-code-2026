@@ -13,31 +13,12 @@ pub const fn lcm(a: u64, b: u64) -> u64 {
     a / gcd(a, b) * b
 }
 
-pub const fn gcd(a: u64, b: u64) -> u64 {
-    let mut pair = (a, b);
-
-    while pair.1 > 0 {
-        pair = (pair.1, pair.0 % pair.1);
+pub const fn gcd(mut a: u64, mut b: u64) -> u64 {
+    while b > 0 {
+        (a, b) = (b, a % b);
     }
 
-    pair.0
-}
-
-// Integer sqrt based on Newton's method
-pub const fn isqrt(n: u64) -> u64 {
-    if n == 0 {
-        return 0;
-    }
-
-    let mut x = n;
-    let mut y = x.div_ceil(2);
-
-    while y < x {
-        x = y;
-        y = u64::midpoint(x, n / x);
-    }
-
-    x
+    a
 }
 
 #[derive(Debug, Copy, Clone, Ord, PartialOrd, Eq, PartialEq, Hash, Default)]

@@ -73,8 +73,9 @@ impl Grid {
 
     fn arrange(links: &FxHashMap<u32, FxHashSet<u32>>) -> Self {
         let dim = links.len().isqrt();
-        assert!(
-            dim * dim == links.len(),
+        assert_eq!(
+            dim * dim,
+            links.len(),
             "Expecting a square grid, but len is {} and dim is {}",
             links.len(),
             dim
@@ -99,7 +100,10 @@ impl Grid {
                 .iter()
                 .filter(|neighbour| seen.contains(neighbour).not())
                 .find(|&&neighbour| {
-                    [Position::Edge, Position::Corner].contains(&Self::position(neighbour, links))
+                    matches!(
+                        &Self::position(neighbour, links),
+                        Position::Edge | Position::Corner
+                    )
                 })
                 .expect("an edge or corner neighbour to exist");
             *array_light = light;
@@ -110,16 +114,12 @@ impl Grid {
         for y in 0..dim - 1 {
             for x in 0..dim {
                 let origin = lights[y][x];
-                let neighbours = links[&origin]
+                let neighbour = *links[&origin]
                     .iter()
                     .filter(|neighbour| seen.contains(neighbour).not())
-                    .collect_vec();
-                assert!(
-                    neighbours.len() == 1,
-                    "Expected exactly 1 neighbour but got {}",
-                    neighbours.len()
-                );
-                let neighbour = *neighbours[0];
+                    .exactly_one()
+                    .expect("only a single neighbour");
+
                 lights[y + 1][x] = neighbour;
                 seen.insert(neighbour);
             }
